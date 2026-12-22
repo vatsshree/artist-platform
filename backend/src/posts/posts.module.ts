@@ -7,12 +7,14 @@ import { PostsService } from './posts.service';
 import { PostsController } from './posts.controller';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { UsersModule } from '../users/users.module';
+import { UploadsModule } from '../image-storage/uploads.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([PostEntity, CommentEntity, LikeEntity]),
     NotificationsModule,
     UsersModule,
+    UploadsModule,
   ],
   providers: [PostsService],
   controllers: [PostsController],

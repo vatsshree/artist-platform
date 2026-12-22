@@ -1,0 +1,2 @@
+// LiveKit module — generates secure room tokens for artists (publisher) and viewers (subscriber)
+// Uses livekit-server-sdk AccessToken API

@@ -28,13 +28,16 @@ export class UsersService {
   }
 
   async findByEmail(email: string): Promise<UserEntity | null> {
-    return await this.userRepository.findOne({ where: { email } });
+    return await this.userRepository
+      .createQueryBuilder('user')
+      .where('LOWER(user.email) = LOWER(:email)', { email })
+      .getOne();
   }
 
   async findByEmailWithPassword(email: string): Promise<UserEntity | null> {
     return await this.userRepository
       .createQueryBuilder('user')
-      .where('user.email = :email', { email })
+      .where('LOWER(user.email) = LOWER(:email)', { email })
       .addSelect('user.password')
       .getOne();
   }

@@ -1,0 +1,21 @@
+export enum LiveSessionStatus {
+  STARTING = "STARTING",
+  LIVE = "LIVE",
+  ENDING = "ENDING",
+  ENDED = "ENDED",
+  FAILED = "FAILED",
+}
+
+export enum CompetitionPhase {
+  WAITING_FOR_READY = "WAITING_FOR_READY",
+  COMPETITION = "COMPETITION",
+  SUBMISSION = "SUBMISSION",
+  READY_FOR_JUDGING = "READY_FOR_JUDGING",
+  AUDIENCE_VOTING = "AUDIENCE_VOTING",
+  COMPLETED = "COMPLETED",
+}
+
+export enum SpectatorReaction {
+  HEART = "HEART",
+  THUMBS_UP = "THUMBS_UP",
+}

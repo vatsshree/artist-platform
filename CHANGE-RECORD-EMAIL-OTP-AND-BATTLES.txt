@@ -1,0 +1,44 @@
+Artist Platform email OTP and Battles navigation change record
+
+Main backend
+- Added Gmail API HTTPS email delivery through reusable MailModule and MailService.
+- Replaced the Resend implementation in MailService with Google OAuth refresh-token exchange and Gmail users.messages.send API calls.
+- Encodes outgoing HTML mail as a UTF-8 MIME message and base64url payload; preserves the existing MailService.send signature and generic delivery-failure handling.
+- Added Gmail configuration validation and unit tests for successful delivery, API failure, and missing configuration.
+- Removed the Resend package and lockfile entry; updated environment examples and deployment documentation. The real backend .env was not edited.
+- Added reusable HTML email layout and verification-code template.
+- Registration now creates unverified users and sends a six-digit verification code; it no longer returns a JWT.
+- Added verify-email and resend-verification API endpoints.
+- OTPs are HMAC-SHA256 hashed with OTP_SECRET, expire after the configured duration, have a resend cooldown and attempt limit, and are invalidated after successful verification or exhaustion.
+- Added endpoint throttling and rejected login/protected requests for unverified users.
+- Existing accounts and data are preserved but marked unverified by the migration; users must verify their email before next login.
+- Added a TypeORM datasource and migration CLI scripts.
+
+Main frontend
+- Registration now routes to a verification page with OTP entry and resend countdown.
+- Successful verification signs the user in; unverified login errors link to verification.
+- Added NEXT_PUBLIC_ARTIST_ARENA_LIVE_URL configuration.
+- Battles navigation now opens the configured Artist Arena Live URL on desktop and mobile.
+
+Artist Arena Live backend
+- JWT validation now requires the signed emailVerified=true claim from the main platform.
+- Email signup, OTP storage, email delivery, and verification remain exclusively in the main platform.
+
+Manual setup before running/deploying
+1. Enable the Gmail API and authorize the dedicated sender mailbox with the gmail.send scope.
+2. Set GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, MAIL_FROM, OTP_SECRET (at least 32 random bytes), OTP_EXPIRY_MINUTES=5, OTP_RESEND_COOLDOWN=60, and OTP_MAX_ATTEMPTS=5 in the main backend environment. MAIL_FROM must be the authorized sender Gmail address or its configured alias.
+3. Generate an OTP secret with: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+4. Configure DATABASE_URL and run npm run migration:run from the main backend directory before deploying the new backend.
+5. Set NEXT_PUBLIC_ARTIST_ARENA_LIVE_URL in the main frontend environment to the deployed Live Arena URL and rebuild/redeploy the frontend.
+6. Deploy the main backend and Live Arena backend together. Existing Live Arena tokens without emailVerified=true will need a fresh sign-in.
+7. Use Node.js 22.12 or newer for the main backend on Render.
+8. Remove the obsolete RESEND_API_KEY from the local backend environment and Render; the application no longer reads it.
+
+Verification status
+- Main backend build passed.
+- Main backend focused mail/auth tests passed: 3 suites, 12 tests, covering Gmail OAuth/MIME request construction, delivery failure, missing mail configuration, OTP verification cases, and unverified JWT rejection.
+- Main frontend build passed.
+- Artist Arena Live backend build and focused JWT claim tests passed.
+- Artist Arena Live frontend build passed.
+- git diff --check passed.
+- The database migration and live Gmail API delivery require manual setup and have not been executed against production credentials.

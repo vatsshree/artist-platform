@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { arenaBattlesUrl } from '@/lib/arena-url';
 
 interface BottomNavProps {
   onOpenCreatePost: () => void;
@@ -45,15 +46,13 @@ export default function BottomNav({ onOpenCreatePost }: BottomNavProps) {
           ➕
         </button>
 
-        <Link
-          href="/battles"
-          className={`flex flex-col items-center gap-0.5 text-xs font-bold transition-colors ${
-            pathname === '/battles' ? 'text-amber-500' : 'text-slate-500 hover:text-slate-900'
-          }`}
+        <a
+          href={arenaBattlesUrl}
+          className="flex flex-col items-center gap-0.5 text-xs font-bold text-slate-500 transition-colors hover:text-slate-900"
         >
           <span className="text-xl">⚔️</span>
           <span>Battles</span>
-        </Link>
+        </a>
 
         <Link
           href="/profile"

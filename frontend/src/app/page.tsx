@@ -11,6 +11,8 @@ import CreatePostModal from '@/components/CreatePostModal';
 import ListProductModal from '@/components/ListProductModal';
 import AuthPromptModal from '@/components/AuthPromptModal';
 import { PlusSquare } from 'lucide-react';
+import Image from 'next/image';
+import { arenaBattlesUrl } from '@/lib/arena-url';
 
 export default function HomePage() {
   const { user } = useAuth();
@@ -69,6 +71,36 @@ export default function HomePage() {
 
         <main className="flex-1 p-4 md:p-6 pb-20 md:pb-6 max-w-7xl mx-auto w-full space-y-6">
           
+          <section className="relative min-h-[132px] overflow-hidden rounded-md bg-[#171717] px-5 py-4 text-white shadow-2xs sm:px-6">
+            <div className="relative z-10 max-w-full sm:max-w-[52%]">
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F26522]">
+                Artist Arena Live
+              </p>
+              <h2 className="mt-1 text-lg font-bold tracking-tight">
+                Battle other artists
+              </h2>
+              <p className="mt-0.5 text-xs text-white/75">
+                Join a challenge and vote on the artwork.
+              </p>
+              <a
+                href={arenaBattlesUrl}
+                className="mt-3 inline-flex items-center justify-center rounded-sm bg-[#F26522] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#D85416]"
+              >
+                Enter Arena ↗
+              </a>
+            </div>
+            <div className="absolute inset-y-0 right-0 hidden w-[45%] sm:block">
+              <Image
+                src="/images/arena-banner-art.png"
+                alt=""
+                aria-hidden="true"
+                fill
+                sizes="45vw"
+                className="object-contain object-right"
+              />
+            </div>
+          </section>
+
           {/* Header Banner */}
           <div className="bg-white border border-stone-200 rounded-sm p-6 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1">

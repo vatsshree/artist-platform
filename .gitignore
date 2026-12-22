@@ -11,5 +11,5 @@ uploads/
 !.env.sample
 *.log
 .DS_Store
-artist-arena-live/
+
 *.tsbuildinfo

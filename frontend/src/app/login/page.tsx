@@ -17,6 +17,8 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const needsEmailVerification =
+    error?.toLowerCase().includes('verify your email') ?? false;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -69,6 +71,16 @@ export default function LoginPage() {
             {error && (
               <div className="bg-orange-50 border border-orange-200 text-[#F26522] px-4 py-2.5 rounded-sm text-xs font-semibold text-center">
                 {error}
+                {needsEmailVerification && (
+                  <p className="mt-2">
+                    <Link
+                      href={`/verify-email?email=${encodeURIComponent(formData.email)}`}
+                      className="underline"
+                    >
+                      Verify or resend your code
+                    </Link>
+                  </p>
+                )}
               </div>
             )}
 

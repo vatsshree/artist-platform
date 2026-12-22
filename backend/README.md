@@ -1,98 +1,69 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Artist Platform Backend
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+NestJS API for the Artist Platform.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Image storage
 
-## Description
+Local development uses `MAIN_UPLOAD_STORAGE=local` and serves uploaded files from `/uploads`. Set `MAIN_BACKEND_PUBLIC_URL` to the backend's reachable origin if it is not `http://localhost:5000`; this is the backend URL, not the frontend URL. The local default uses `PORT` or 5000 and needs no Supabase credentials.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+For deployment or to test the hosted storage path locally, set `MAIN_UPLOAD_STORAGE=supabase`, `SUPABASE_URL`, and `SUPABASE_SECRET_KEY` in the main backend environment. Create a separate public Supabase Storage bucket named `artist-platform-assets`. Its public read access matches the existing public feed, shop, avatar, and banner images; the secret key is used only by the backend to upload. Do not use the private Artist Arena battle bucket or expose the secret key to either frontend. Production defaults to Supabase and refuses local disk storage.
 
-## Project setup
+The legacy URL migration reads the main database and files in `backend/uploads`. It previews by default; inspect missing files and the preview before applying:
 
-```bash
-$ npm install
+```powershell
+npm run migrate:legacy-upload-urls
+npm run migrate:legacy-upload-urls -- --apply
 ```
 
-## Compile and run the project
+Applying requires `MAIN_UPLOAD_STORAGE=supabase` and the Supabase settings above. It updates only recognized upload filenames in main-platform `/uploads` URLs, leaves original files in place, and does not migrate Artist Arena records.
 
-```bash
-# development
-$ npm run start
+## Setup
 
-# watch mode
-$ npm run start:dev
+From this directory:
 
-# production mode
-$ npm run start:prod
+```powershell
+npm install
 ```
 
-## Run tests
+## Email verification and Artist Arena Live
 
-```bash
-# unit tests
-$ npm run test
+New registrations are created as unverified. The backend sends a six-digit code through the Gmail API over HTTPS; accounts receive a JWT only after successful verification. Existing user records are preserved but marked unverified because their email ownership has not previously been confirmed. Existing users must request a code and verify their email before their next login; this also invalidates their existing access tokens.
 
-# e2e tests
-$ npm run test:e2e
+Enable the Gmail API in Google Cloud, configure an OAuth client, and authorize the dedicated sender mailbox with the `https://www.googleapis.com/auth/gmail.send` scope to obtain a refresh token. Set `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, and `MAIL_FROM` from `.env.example` in `backend/.env`. `MAIL_FROM` must be the authorized Gmail mailbox or a send-as alias configured for it. Delivery uses Google's HTTPS OAuth token and Gmail send APIs; it does not use SMTP. Google authorization applies only to the sender mailbox; users continue to register with their own email addresses.
 
-# test coverage
-$ npm run test:cov
+Generate `OTP_SECRET` in PowerShell with:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-## Deployment
+`OTP_SECRET` must remain stable across backend restarts and deployments. Changing it invalidates pending codes. Never commit `.env` or expose Gmail OAuth credentials or refresh tokens to the frontend.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+Before deploying the new backend code, apply the database migration from the `backend` directory:
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+```powershell
+npm run migration:show
+npm run migration:run
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+The migration adds email-verification fields to `public.users` and marks all existing accounts unverified so they must prove email ownership. Production has TypeORM synchronization disabled; do not rely on `synchronize` to apply this schema change.
 
-## Resources
+For Render, use Node.js 22.12 or newer, set the backend root directory to `backend`, and set `NODE_ENV=production`. Configure `DATABASE_URL`, `JWT_SECRET`, `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `MAIL_FROM`, `OTP_SECRET`, and the three OTP settings in the service environment, then run `npm run migration:run` before deploying the new code. Also set `MAIN_UPLOAD_STORAGE=supabase`, `SUPABASE_URL`, and `SUPABASE_SECRET_KEY`; Render supplies `PORT`. Use `npm run build` as the build command and `npm run start:prod` as the start command. In the main frontend service, set `NEXT_PUBLIC_ARTIST_ARENA_LIVE_URL` to the deployed Artist Arena Live frontend URL and redeploy so Next.js includes the URL.
 
-Check out a few resources that may come in handy when working with NestJS:
+The Artist Arena Live backend does not implement email verification. It accepts only main-platform JWTs containing the signed `emailVerified: true` claim. Users may need to sign in again after deployment to obtain a new token.
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+## Run locally
 
-## Support
+```powershell
+npm run start
+npm run start:dev
+npm run start:prod
+```
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+## Tests
 
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+```powershell
+npm run test
+npm run test:e2e
+npm run test:cov
+```

@@ -10,33 +10,24 @@ import {
   UploadedFile,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import { extname } from 'path';
 import { PostsService } from './posts.service';
 import { CreatePostDto } from './dto/create-post.dto';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { MainImageStorageService } from '../image-storage/main-image-storage.service';
 
 @Controller('posts')
 export class PostsController {
-  constructor(private readonly postsService: PostsService) {}
+  constructor(
+    private readonly postsService: PostsService,
+    private readonly imageStorage: MainImageStorageService,
+  ) {}
 
   @UseGuards(JwtAuthGuard)
   @Post('upload')
-  @UseInterceptors(
-    FileInterceptor('file', {
-      storage: diskStorage({
-        destination: './uploads',
-        filename: (req, file, callback) => {
-          const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-          const ext = extname(file.originalname);
-          callback(null, `artwork-${uniqueSuffix}${ext}`);
-        },
-      }),
-    }),
-  )
-  uploadFile(@UploadedFile() file: any) {
-    const imageUrl = `http://localhost:5000/uploads/${file.filename}`;
+  @UseInterceptors(FileInterceptor('file'))
+  async uploadFile(@UploadedFile() file: Express.Multer.File | undefined) {
+    const imageUrl = await this.imageStorage.upload(file, 'artwork');
     return { imageUrl };
   }
 

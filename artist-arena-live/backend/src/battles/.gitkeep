@@ -1,0 +1,2 @@
+// Battles module — battle lifecycle management
+// Handles: Create battle, accept challenge, battle status transitions, submission deadline enforcement

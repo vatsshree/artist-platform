@@ -20,6 +20,24 @@ export async function registerApi(registerData: { username: string; email: strin
   return handleResponse(res);
 }
 
+export async function verifyEmailApi(data: { email: string; code: string }) {
+  const res = await fetch(`${API_URL}/auth/verify-email`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  return handleResponse(res);
+}
+
+export async function resendVerificationApi(email: string) {
+  const res = await fetch(`${API_URL}/auth/resend-verification`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+  return handleResponse(res);
+}
+
 export async function loginApi(loginData: { email: string; password: string }) {
   const res = await fetch(`${API_URL}/auth/login`, {
     method: 'POST',

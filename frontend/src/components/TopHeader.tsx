@@ -16,6 +16,18 @@ interface TopHeaderProps {
   onSearchChange: (query: string) => void;
 }
 
+function getInternalNotificationTarget(targetUrl: unknown): string | null {
+  if (
+    typeof targetUrl !== 'string' ||
+    !targetUrl.startsWith('/') ||
+    targetUrl.startsWith('//') ||
+    targetUrl.startsWith('/\\')
+  ) {
+    return null;
+  }
+  return targetUrl;
+}
+
 export default function TopHeader({ searchQuery, onSearchChange }: TopHeaderProps) {
   const { user, token, logout } = useAuth();
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -179,33 +191,53 @@ export default function TopHeader({ searchQuery, onSearchChange }: TopHeaderProp
                           No notifications.
                         </div>
                       ) : (
-                        notifications.map((n) => (
-                          <div
-                            key={n.id}
-                            className={`p-3 text-xs flex items-start justify-between gap-3 transition-colors ${
-                              n.isRead ? 'bg-white' : 'bg-orange-50/50'
-                            }`}
-                          >
-                            <div className="space-y-1">
+                        notifications.map((n) => {
+                          const targetUrl = getInternalNotificationTarget(n.targetUrl);
+                          const notificationContent = (
+                            <>
                               <p className="text-stone-700 font-medium leading-snug">
                                 {n.message}
                               </p>
                               <span className="text-[10px] text-stone-400 font-medium">
                                 {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                               </span>
-                            </div>
+                            </>
+                          );
 
-                            {!n.isRead && (
-                              <button
-                                onClick={() => handleMarkRead(n.id)}
-                                className="p-1 text-[#F26522] hover:bg-orange-100 rounded-sm shrink-0 cursor-pointer"
-                                title="Mark as Read"
-                              >
-                                <Check size={14} />
-                              </button>
-                            )}
-                          </div>
-                        ))
+                          return (
+                            <div
+                              key={n.id}
+                              className={`p-3 text-xs flex items-start justify-between gap-3 transition-colors ${
+                                n.isRead ? 'bg-white' : 'bg-orange-50/50'
+                              }`}
+                            >
+                              {targetUrl ? (
+                                <Link
+                                  href={targetUrl}
+                                  onClick={() => {
+                                    setIsDrawerOpen(false);
+                                    if (!n.isRead) void handleMarkRead(n.id);
+                                  }}
+                                  className="space-y-1 hover:text-[#F26522]"
+                                >
+                                  {notificationContent}
+                                </Link>
+                              ) : (
+                                <div className="space-y-1">{notificationContent}</div>
+                              )}
+
+                              {!n.isRead && (
+                                <button
+                                  onClick={() => handleMarkRead(n.id)}
+                                  className="p-1 text-[#F26522] hover:bg-orange-100 rounded-sm shrink-0 cursor-pointer"
+                                  title="Mark as Read"
+                                >
+                                  <Check size={14} />
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })
                       )}
                     </div>
                   </div>

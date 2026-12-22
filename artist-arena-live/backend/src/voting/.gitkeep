@@ -1,0 +1,2 @@
+// Voting module — audience votes (1 per authenticated user per battle), vote validation and rate limiting
+// Voting opens only after both submissions are revealed. Artists cannot vote in their own battle.

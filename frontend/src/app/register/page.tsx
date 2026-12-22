@@ -4,11 +4,9 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { registerApi } from '@/lib/api';
-import { useAuth } from '@/context/AuthContext';
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { login } = useAuth();
 
   const [formData, setFormData] = useState({
     username: '',
@@ -30,8 +28,9 @@ export default function RegisterPage() {
 
     try {
       const res = await registerApi(formData);
-      login(res.accessToken, res.user);
-      router.push('/');
+      router.push(
+        `/verify-email?email=${encodeURIComponent(res.email)}&cooldown=60`,
+      );
     } catch (err: any) {
       setError(err.message || 'Registration failed');
     } finally {
@@ -139,6 +138,16 @@ export default function RegisterPage() {
               </button>
             </form>
           </div>
+
+          <p className="text-center text-xs text-stone-500">
+            Already started verifying?{' '}
+            <Link
+              href={`/verify-email?email=${encodeURIComponent(formData.email)}`}
+              className="text-[#F26522] font-semibold hover:underline"
+            >
+              Enter or resend your code
+            </Link>
+          </p>
 
           {/* Bottom Switch Link */}
           <div className="pt-2 text-center text-xs text-stone-500">

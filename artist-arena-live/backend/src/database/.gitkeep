@@ -1,0 +1,2 @@
+// Database module — TypeORM entities and PostgreSQL configuration
+// Tables: users, battles, battle_participants, battle_submissions, battle_votes, battle_ai_scores, battle_results

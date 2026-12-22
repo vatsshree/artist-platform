@@ -8,6 +8,7 @@ export interface JwtPayload {
   sub: string;
   email: string;
   username: string;
+  emailVerified?: boolean;
 }
 
 @Injectable()
@@ -27,6 +28,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     const user = await this.usersService.findById(payload.sub);
     if (!user) {
       throw new UnauthorizedException('User no longer exists');
+    }
+    if (user.emailVerified !== true) {
+      throw new UnauthorizedException('Email verification is required');
     }
     return user;
   }

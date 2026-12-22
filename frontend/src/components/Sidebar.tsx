@@ -3,7 +3,15 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { House, ShoppingBag, Package, Swords, UserRound, PlusSquare } from 'lucide-react';
+import {
+  House,
+  ShoppingBag,
+  Swords,
+  UserRound,
+  PlusSquare,
+  type LucideIcon,
+} from 'lucide-react';
+import { arenaBattlesUrl } from '@/lib/arena-url';
 
 interface SidebarProps {
   onOpenCreatePost: () => void;
@@ -15,11 +23,15 @@ export default function Sidebar({ onOpenCreatePost }: SidebarProps) {
 
   if (!user) return null;
 
-  const navItems = [
+  const navItems: {
+    name: string;
+    href: string;
+    icon: LucideIcon;
+    external?: boolean;
+  }[] = [
     { name: 'Home', href: '/', icon: House },
     { name: 'Shop', href: '/marketplace', icon: ShoppingBag },
-    { name: 'Orders', href: '/marketplace?tab=sales', icon: Package },
-    { name: 'Battles', href: '/battles', icon: Swords },
+    { name: 'Battles ↗', href: arenaBattlesUrl, icon: Swords, external: true },
     { name: 'Profile', href: '/profile', icon: UserRound },
   ];
 
@@ -45,18 +57,32 @@ export default function Sidebar({ onOpenCreatePost }: SidebarProps) {
             {navItems.map((item) => {
               const isActive = pathname === item.href;
               const Icon = item.icon;
-              return (
+              const className = `flex items-center gap-3.5 px-4 py-2.5 rounded-sm font-semibold text-sm transition-all ${
+                isActive
+                  ? 'bg-orange-50/80 text-[#F26522] border-l-3 border-l-[#F26522] border-y border-r border-orange-200/80 shadow-2xs'
+                  : 'text-[#3A1C0E] hover:bg-stone-50 hover:text-[#F26522] border-l-3 border-l-transparent'
+              }`;
+              const content = (
+                <>
+                  <Icon size={19} className={isActive ? 'text-[#F26522]' : 'text-[#3A1C0E] group-hover:text-[#F26522]'} />
+                  <span>{item.name}</span>
+                </>
+              );
+              return item.external ? (
+                <a
+                  key={item.name}
+                  href={item.href}
+                  className={className}
+                >
+                  {content}
+                </a>
+              ) : (
                 <Link
                   key={item.name}
                   href={item.href}
-                  className={`flex items-center gap-3.5 px-4 py-2.5 rounded-sm font-semibold text-sm transition-all ${
-                    isActive
-                      ? 'bg-orange-50/80 text-[#F26522] border-l-3 border-l-[#F26522] border-y border-r border-orange-200/80 shadow-2xs'
-                      : 'text-[#3A1C0E] hover:bg-stone-50 hover:text-[#F26522] border-l-3 border-l-transparent'
-                  }`}
+                  className={className}
                 >
-                  <Icon size={19} className={isActive ? 'text-[#F26522]' : 'text-[#3A1C0E] group-hover:text-[#F26522]'} />
-                  <span>{item.name}</span>
+                  {content}
                 </Link>
               );
             })}
@@ -123,15 +149,13 @@ export default function Sidebar({ onOpenCreatePost }: SidebarProps) {
           <PlusSquare size={20} />
         </button>
 
-        <Link
-          href="/marketplace?tab=sales"
-          className={`flex flex-col items-center gap-0.5 p-1.5 text-[10px] font-bold ${
-            pathname.includes('tab=sales') ? 'text-[#F26522]' : 'text-stone-500'
-          }`}
+        <a
+          href={arenaBattlesUrl}
+          className="flex flex-col items-center gap-0.5 p-1 text-[9px] font-bold text-stone-500"
         >
-          <Package size={20} />
-          <span>Orders</span>
-        </Link>
+          <Swords size={19} />
+          <span>Battles</span>
+        </a>
 
         <Link
           href="/profile"
