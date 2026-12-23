@@ -306,4 +306,101 @@ export class MainImageStorageService implements OnModuleInit {
       );
     }
   }
+
+  async delete(imageUrl: string): Promise<void> {
+  this.ensureInitialized();
+
+  let parsedUrl: URL;
+
+  try {
+    parsedUrl = new URL(imageUrl);
+  } catch {
+    throw new BadRequestException('Invalid artwork image URL');
+  }
+
+  if (this.modeValue === 'supabase') {
+    const prefix =
+      `/storage/v1/object/public/${PUBLIC_ASSET_BUCKET}/`;
+
+    if (
+      parsedUrl.origin !== this.supabaseUrl ||
+      !parsedUrl.pathname.startsWith(prefix)
+    ) {
+      throw new BadRequestException(
+        'Artwork image is not in the configured storage bucket',
+      );
+    }
+
+    const objectPath = parsedUrl.pathname
+      .slice(prefix.length)
+      .split('/')
+      .map(decodeURIComponent)
+      .join('/');
+
+    if (
+      !objectPath.startsWith('artwork/') &&
+      !objectPath.startsWith('legacy/')
+    ) {
+      throw new BadRequestException('Invalid artwork storage path');
+    }
+
+    const { url, secretKey } = this.requireSupabaseConfig();
+
+    const encodedPath = objectPath
+      .split('/')
+      .map((segment) => encodeURIComponent(segment))
+      .join('/');
+
+    const headers = new Headers();
+    headers.set('apikey', secretKey);
+
+    if (!secretKey.startsWith('sb_secret_')) {
+      headers.set('Authorization', `Bearer ${secretKey}`);
+    }
+
+    const response = await this.fetchSupabase(
+      `${url}/storage/v1/object/${PUBLIC_ASSET_BUCKET}/${encodedPath}`,
+      {
+        method: 'DELETE',
+        headers,
+      },
+    );
+
+    if (!response.ok && response.status !== 404) {
+      throw new BadGatewayException(
+        `Supabase image deletion failed: ${response.status}`,
+      );
+    }
+
+    return;
+  }
+
+  // Local development storage
+  if (
+    parsedUrl.origin !== this.localPublicOrigin ||
+    !parsedUrl.pathname.startsWith('/uploads/')
+  ) {
+    throw new BadRequestException('Invalid local artwork URL');
+  }
+
+  const filename = decodeURIComponent(
+    parsedUrl.pathname.slice('/uploads/'.length),
+  );
+
+  if (
+    filename.includes('/') ||
+    filename.includes('\\') ||
+    !filename.startsWith('artwork-')
+  ) {
+    throw new BadRequestException('Invalid artwork filename');
+  }
+
+  try {
+    await fs.unlink(
+      join(__dirname, '..', '..', 'uploads', filename),
+    );
+  } catch (error: any) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+}
 }

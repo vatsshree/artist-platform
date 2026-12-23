@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { PostEntity } from './entities/post.entity';
@@ -9,6 +9,8 @@ import { CreateCommentDto } from './dto/create-comment.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationType } from '../notifications/entities/notification.entity';
 import { UsersService } from '../users/users.service';
+import { ProductEntity } from '../products/entities/product.entity';
+import { MainImageStorageService } from '../image-storage/main-image-storage.service';
 
 @Injectable()
 export class PostsService {
@@ -24,6 +26,11 @@ export class PostsService {
 
     private readonly notificationsService: NotificationsService,
     private readonly usersService: UsersService,
+
+    @InjectRepository(ProductEntity)
+    private readonly productRepository: Repository<ProductEntity>,
+
+    private readonly imageStorage: MainImageStorageService
   ) {}
 
   async createPost(createPostDto: CreatePostDto, userId: string): Promise<PostEntity> {
@@ -133,4 +140,36 @@ export class PostsService {
       order: { createdAt: 'ASC' },
     });
   }
+
+  //change by me
+  async deletePost(postId: string, userId: string){
+    const post = await this.postRepository.findOne({
+      where: { id: postId },
+      });
+
+      if(!post)
+      {
+        throw new ForbiddenException('Atwork not found');
+      }
+
+      if(post.authorId !== userId)
+      {
+        throw new ForbiddenException('You are not the owner of this post');
+      }
+
+      await this.commentRepository.delete({ postId });
+      await this.likeRepository.delete({ postId });
+
+      await this.postRepository.delete({ id: postId  , authorId: userId});
+      
+      const imageStillUsed = await this.productRepository.exists({where: {imageUrl: post.imageUrl}});
+
+      if(!imageStillUsed)
+      {
+        await this.imageStorage.delete(post.imageUrl);
+      }
+      
+      return { success: true ,message: 'Artwork deleted successfully' };
+    }
+
 }

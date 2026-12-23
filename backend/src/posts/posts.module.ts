@@ -8,10 +8,10 @@ import { PostsController } from './posts.controller';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { UsersModule } from '../users/users.module';
 import { UploadsModule } from '../image-storage/uploads.module';
-
+import { ProductEntity } from '../products/entities/product.entity';
 @Module({
   imports: [
-    TypeOrmModule.forFeature([PostEntity, CommentEntity, LikeEntity]),
+    TypeOrmModule.forFeature([PostEntity, CommentEntity, LikeEntity, ProductEntity]),
     NotificationsModule,
     UsersModule,
     UploadsModule,

@@ -8,6 +8,7 @@ import {
   Request,
   UseInterceptors,
   UploadedFile,
+  Delete,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { PostsService } from './posts.service';
@@ -68,5 +69,12 @@ export class PostsController {
   @Get(':id/comments')
   async getPostComments(@Param('id') postId: string) {
     return await this.postsService.getPostComments(postId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Delete(':id')
+  async deletePost(@Param('id') postId: string, @Request() req: any)
+  {
+    return await this.postsService.deletePost(postId,req.user.id);
   }
 }
