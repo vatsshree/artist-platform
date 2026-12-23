@@ -9,6 +9,8 @@ import {
   checkIsFollowingApi,
   getSellerProductsApi,
   deleteProductApi,
+  deletePostApi, //change by me
+
 } from '@/lib/api';
 import Sidebar from '@/components/Sidebar';
 import TopHeader from '@/components/TopHeader';
@@ -95,6 +97,32 @@ function ProfileContent() {
     } catch (err) {
       console.error('Failed to toggle follow', err);
     }
+  };
+
+  //change by me
+  const handleDeleteArtwork = async (postId: string) => {
+    if(!token) return;
+
+    if(!window.confirm('Permanently delete this artwork? This cannot be undone'))return;
+
+    try{
+      await deletePostApi(postId, token);
+
+      setProfile((current: any)=>{if(!current)return current;
+        return{
+          ...current,
+          posts: current.posts.filter((post: any) => post.id !== postId),
+          postsCount: Math.max(0, (current.postsCount || 0) - 1),
+        };
+      });
+    
+    if(selectedPost?.id === postId){
+      setSelectedPost(null);
+    }}
+    catch(err: any){
+      alert(err.message || 'Could not delete artwork.');
+    }
+
   };
 
   const handleDeleteProduct = async (productId: string) => {
@@ -297,6 +325,8 @@ function ProfileContent() {
                           onClickPost={() => setSelectedPost({ ...post, author: profile })}
                           onSellAsPrint={isOwnProfile ? (p) => setPostToList(p) : undefined}
                           onPostUpdated={fetchProfileData}
+                          //change by me 
+                          onDeletePost={isOwnProfile ? handleDeleteArtwork : undefined} 
                         />
                       ))}
                     </div>

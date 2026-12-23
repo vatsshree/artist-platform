@@ -4,13 +4,14 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { toggleLikeApi, toggleFollowApi, checkIsFollowingApi } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
-import { Heart, MessageCircle, ShoppingBag, MapPin, UserPlus, UserCheck } from 'lucide-react';
+import { Heart, MessageCircle, ShoppingBag, MapPin, UserPlus, UserCheck, Trash2 } from 'lucide-react';
 
 interface PostCardGridProps {
   post: any;
   onClickPost: () => void;
   onSellAsPrint?: (post: any) => void;
   onPostUpdated?: (updatedPost: any) => void;
+  onDeletePost?: (postId: string)=> void; //change by me 
 }
 
 export default function PostCardGrid({
@@ -18,6 +19,7 @@ export default function PostCardGrid({
   onClickPost,
   onSellAsPrint,
   onPostUpdated,
+  onDeletePost,
 }: PostCardGridProps) {
   const { token, user } = useAuth();
   const [likesCount, setLikesCount] = useState(post.likesCount || 0);
@@ -93,6 +95,19 @@ export default function PostCardGrid({
             <span>Add to Products</span>
           </button>
         )}
+
+        {onDeletePost && (
+          <button onClick={(e) =>{e.stopPropagation();
+              onDeletePost(post.id);
+            }}
+            className="absolute top-2 left-2 z-10 bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold px-2.5 py-1 rounded-sm flex items-center gap-1"
+            title="Delete artwork"
+            >
+
+            <Trash2 size={12}/>
+            </button>
+        )}
+        
       </div>
 
       {/* Card Details & Artist Info Header */}

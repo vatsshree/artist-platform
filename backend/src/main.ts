@@ -10,6 +10,7 @@ async function bootstrap() {
 
   app.enableCors({
   origin: [
+    'http://localhost:3000',
     'https://artist-platform-ashen-six.vercel.app',
     'https://artist-arena-live-frontend.vercel.app',
   ],

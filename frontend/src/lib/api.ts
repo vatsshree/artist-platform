@@ -355,3 +355,15 @@ export async function updateInquiryStatusApi(
   });
   return handleResponse(res);
 }
+
+//changes by me
+export async function deletePostApi(postId: string, token:string){
+  const res = await fetch(`${API_URL}/posts/${postId}`, {
+    method: 'DELETE',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  return handleResponse(res);
+}
