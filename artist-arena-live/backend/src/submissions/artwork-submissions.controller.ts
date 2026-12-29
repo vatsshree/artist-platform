@@ -54,7 +54,7 @@ export class ArtworkSubmissionsController {
     private readonly config: ConfigService,
     private readonly aiJudging: AiJudgingService,
     private readonly audienceVoting: AudienceVotingService,
-  ) {}
+  ) { }
 
   @Post("battles/:id/submissions")
   @UseGuards(JwtAuthGuard)

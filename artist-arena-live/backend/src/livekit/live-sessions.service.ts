@@ -19,6 +19,7 @@ import {
 } from "../battles/active-battle-participation";
 import { BattleParticipantEntity } from "../battles/entities/battle-participant.entity";
 import { BattleEntity } from "../battles/entities/battle.entity";
+import { ArtworkSubmissionEntity } from "../submissions/entities/artwork-submission.entity";
 import {
   BattleParticipantRole,
   BattleParticipantStatus,
@@ -700,6 +701,7 @@ export class LiveSessionsService implements OnModuleInit, OnModuleDestroy {
       const now = new Date();
       let sessionChanged = false;
       let battleChanged = false;
+      let roomNameToEnd: string | null = null;
 
       if (
         session.competitionPhase === CompetitionPhase.COMPETITION &&
@@ -765,35 +767,94 @@ export class LiveSessionsService implements OnModuleInit, OnModuleDestroy {
         battle.status === BattleStatus.SUBMISSION
       ) {
         const previousStatus = battle.status;
-        session.competitionPhase = CompetitionPhase.READY_FOR_JUDGING;
-        battle.status = BattleStatus.READY_FOR_JUDGING;
-        sessionChanged = true;
-        battleChanged = true;
-        events.push(
-          {
-            name: "submission.deadline.expired",
-            payload: {
+        const submissions = await manager
+          .getRepository(ArtworkSubmissionEntity)
+          .find({ where: { battleId: battle.id } });
+        const joinedParticipants = await manager
+          .getRepository(BattleParticipantEntity)
+          .find({
+            where: {
               battleId: battle.id,
-              sessionId: session.id,
-              deadlineAt: session.submissionDeadlineAt.toISOString(),
+              status: BattleParticipantStatus.JOINED,
             },
-          },
-          {
-            name: "battle.phase.changed",
-            payload: {
-              battleId: battle.id,
-              phase: session.competitionPhase,
-            },
-          },
-          {
-            name: "battle.status.changed",
-            payload: {
-              battleId: battle.id,
-              previousStatus,
-              status: battle.status,
-            },
-          },
+          });
+
+        const joinedArtistIds = new Set(
+          joinedParticipants.map((participant) => participant.userId),
         );
+        const submittedArtistIds = new Set(
+          submissions.map((submission) => submission.artistId),
+        );
+        const bothSubmitted =
+          submissions.length === 2 &&
+          joinedArtistIds.size === 2 &&
+          submittedArtistIds.size === 2 &&
+          [...joinedArtistIds].every((id) => submittedArtistIds.has(id));
+
+        if (bothSubmitted) {
+          session.competitionPhase = CompetitionPhase.READY_FOR_JUDGING;
+          battle.status = BattleStatus.READY_FOR_JUDGING;
+          sessionChanged = true;
+          battleChanged = true;
+          events.push(
+            {
+              name: "submission.deadline.expired",
+              payload: {
+                battleId: battle.id,
+                sessionId: session.id,
+                deadlineAt: session.submissionDeadlineAt.toISOString(),
+              },
+            },
+            {
+              name: "battle.phase.changed",
+              payload: {
+                battleId: battle.id,
+                phase: session.competitionPhase,
+              },
+            },
+            {
+              name: "battle.status.changed",
+              payload: {
+                battleId: battle.id,
+                previousStatus,
+                status: battle.status,
+              },
+            },
+          );
+        } else {
+          battle.status = BattleStatus.CANCELLED;
+          session.status = LiveSessionStatus.ENDED;
+          session.endedAt = now;
+          session.competitionPhase = CompetitionPhase.COMPLETED;
+          sessionChanged = true;
+          battleChanged = true;
+          roomNameToEnd = session.roomName;
+          events.push(
+            {
+              name: "battle.phase.changed",
+              payload: {
+                battleId: battle.id,
+                phase: CompetitionPhase.COMPLETED,
+              },
+            },
+            {
+              name: "battle.status.changed",
+              payload: {
+                battleId: battle.id,
+                previousStatus,
+                status: BattleStatus.CANCELLED,
+              },
+            },
+            {
+              name: "live_session.ended",
+              payload: {
+                battleId: battle.id,
+                sessionId: session.id,
+                endedAt: now.toISOString(),
+              },
+            },
+          );
+        }
       }
 
       if (sessionChanged) {
@@ -806,6 +867,7 @@ export class LiveSessionsService implements OnModuleInit, OnModuleDestroy {
       return {
         state: this.toCompetitionState(battle, session, now),
         events,
+        roomNameToEnd,
       };
     });
 
@@ -814,6 +876,16 @@ export class LiveSessionsService implements OnModuleInit, OnModuleDestroy {
     }
     for (const event of result.events) {
       this.gateway.emit(event.name, event.payload);
+    }
+    if (result.roomNameToEnd) {
+      try {
+        await this.liveKit.endRoom(result.roomNameToEnd);
+      } catch (error) {
+        this.logger.error(
+          `Could not end LiveKit room ${result.roomNameToEnd} after submission deadline cancel`,
+          error instanceof Error ? error.stack : undefined,
+        );
+      }
     }
     return { state: result.state };
   }

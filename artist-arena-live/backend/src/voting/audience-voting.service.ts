@@ -416,11 +416,13 @@ export class AudienceVotingService implements OnModuleInit, OnModuleDestroy {
       const judging = await manager
         .getRepository(AiJudgingResultEntity)
         .findOne({ where: { battleId }, lock: { mode: "pessimistic_write" } });
-      if (
-        !judging ||
-        judging.status !== AiJudgingStatus.SUCCEEDED ||
-        !judging.evaluationResult
-      ) {
+      const isAiSucceeded =
+        judging?.status === AiJudgingStatus.SUCCEEDED &&
+        Boolean(judging.evaluationResult);
+      const isAiTerminalFailed =
+        judging?.status === AiJudgingStatus.FAILED &&
+        Boolean(judging.failureReason);
+      if (!isAiSucceeded && !isAiTerminalFailed) {
         return null;
       }
 

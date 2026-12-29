@@ -27,7 +27,7 @@ export class LiveSessionsController {
   constructor(
     private readonly sessions: LiveSessionsService,
     private readonly liveKit: LiveKitService,
-  ) {}
+  ) { }
 
   @Get("live-battles")
   listLivePublicBattles() {

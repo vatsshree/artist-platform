@@ -20,7 +20,7 @@ import { SimulateAudienceVotesDto } from "./dto/simulate-audience-votes.dto";
 
 @Controller()
 export class AudienceVotingController {
-  constructor(private readonly voting: AudienceVotingService) {}
+  constructor(private readonly voting: AudienceVotingService) { }
 
   @Get("battles/:id/audience-voting")
   @UseGuards(JwtAuthGuard)
@@ -47,7 +47,7 @@ export class AudienceVoteSimulatorController {
   constructor(
     private readonly voting: AudienceVotingService,
     private readonly config: ConfigService,
-  ) {}
+  ) { }
 
   @Post("internal/dev/battles/:id/audience-votes/simulate")
   simulate(

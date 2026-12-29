@@ -281,7 +281,6 @@ export class AiJudgingService {
     const outcome = await this.claimEvaluation(battleId, allowRetry);
     if (outcome.kind === "EXISTING") {
       if (outcome.result.status === AiJudgingStatus.SUCCEEDED) {
-        await this.archiveSuccessfulArtworks(battleId);
         await this.audienceVoting.completeIfReady(battleId);
         return this.getStatus(battleId);
       }
@@ -447,7 +446,6 @@ export class AiJudgingService {
 
       const evaluation = await this.callAiJudge(claim, signedSubmissions);
       await this.persistSuccess(claim, evaluation);
-      await this.archiveSuccessfulArtworks(claim.battleId);
       await this.audienceVoting.completeIfReady(claim.battleId);
       this.logger.log(`AI judging completed for battle ${claim.battleId}`);
     } catch (error) {
@@ -456,6 +454,7 @@ export class AiJudgingService {
         `AI judging failed for battle ${claim.battleId}: ${reason}`,
       );
       await this.persistFailure(claim, reason);
+      await this.audienceVoting.completeIfReady(claim.battleId);
     }
   }
 
@@ -981,28 +980,12 @@ export class AiJudgingService {
           "AI Judge evaluation timestamp is missing",
         );
       }
-      result.evaluationResult = {
-        ...evaluation,
-        artwork_storage: {
-          status: "PENDING",
-          paths: [],
-        },
-      };
+      result.evaluationResult = { ...evaluation };
       result.evaluatedAt = new Date(evaluatedAt);
       result.failureReason = null;
       result.status = AiJudgingStatus.SUCCEEDED;
       await results.save(result);
     });
-  }
-
-  private async archiveSuccessfulArtworks(battleId: string): Promise<void> {
-    try {
-      await this.submissions.archiveSuccessfulSubmissions(battleId);
-    } catch {
-      this.logger.error(
-        `Permanent artwork storage is pending for battle ${battleId}; the successful AI result was preserved`,
-      );
-    }
   }
 
   private async persistFailure(

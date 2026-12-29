@@ -305,7 +305,6 @@ describe("AiJudgingService", () => {
           aesthetic: { raw: 5.5, score_0_to_100: 50 },
         }),
       ]),
-      artwork_storage: { status: "PENDING" },
     });
     expect(harness.savedResult?.attemptCount).toBe(1);
     expect(harness.savedResult?.evaluatedAt).toBeInstanceOf(Date);
@@ -369,7 +368,6 @@ describe("AiJudgingService", () => {
           combined_score_0_to_100: 74.73,
         },
       ],
-      artwork_storage: { status: "PENDING" },
     });
     expect(fetchSpy).toHaveBeenCalledTimes(4);
     const geminiCalls = fetchSpy.mock.calls.filter(([input]) =>
@@ -721,9 +719,6 @@ describe("AiJudgingService", () => {
     expect(result.evaluationResult).toEqual(previousEvaluation);
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(harness.artworkSubmissions.getJudgeSubmissions).not.toHaveBeenCalled();
-    expect(
-      harness.artworkSubmissions.archiveSuccessfulSubmissions,
-    ).toHaveBeenCalledWith(battleId);
   });
 
   it("preserves a successful evaluation when permanent artwork storage fails", async () => {
@@ -746,7 +741,6 @@ describe("AiJudgingService", () => {
         expect.objectContaining({ artist_id: creatorId }),
         expect.objectContaining({ artist_id: opponentId }),
       ]),
-      artwork_storage: { status: "PENDING" },
     });
   });
 

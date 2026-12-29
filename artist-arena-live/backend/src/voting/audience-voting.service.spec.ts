@@ -39,6 +39,8 @@ function createHarness(options: {
   nodeEnvironment?: string;
   simulatorEnabled?: string;
   aiSucceeded?: boolean;
+  aiStatus?: "SUCCEEDED" | "FAILED" | "PROCESSING" | "NOT_STARTED";
+  aiFailureReason?: string | null;
 } = {}) {
   const battle = Object.assign(new BattleEntity(), {
     id: battleId,
@@ -107,13 +109,21 @@ function createHarness(options: {
   };
   const judgingRepository = {
     findOne: jest.fn().mockResolvedValue(
-      options.aiSucceeded
+      options.aiStatus
         ? Object.assign(new AiJudgingResultEntity(), {
             battleId,
-            status: "SUCCEEDED",
-            evaluationResult: { status: "SUCCEEDED" },
+            status: options.aiStatus,
+            failureReason: options.aiFailureReason ?? null,
+            evaluationResult:
+              options.aiStatus === "SUCCEEDED" ? { status: "SUCCEEDED" } : null,
           })
-        : null,
+        : options.aiSucceeded
+          ? Object.assign(new AiJudgingResultEntity(), {
+              battleId,
+              status: "SUCCEEDED",
+              evaluationResult: { status: "SUCCEEDED" },
+            })
+          : null,
     ),
   };
   const repositories = new Map<unknown, unknown>([
@@ -340,6 +350,41 @@ describe("AudienceVotingService", () => {
       expect.objectContaining({ status: BattleStatus.COMPLETED }),
     );
     expect(ready.liveKit.endRoom).toHaveBeenCalledWith("test-room");
+  });
+});
+
+describe("AudienceVotingService.completeIfReady with AI terminal failure", () => {
+  it("completes battle, emits events, and ends room when AI is FAILED and voting is CLOSED", async () => {
+    const harness = createHarness({
+      aiStatus: "FAILED",
+      aiFailureReason: "Gemini API timed out",
+    });
+    harness.voting.status = AudienceVotingStatus.CLOSED;
+    harness.voting.outcome = AudienceOutcome.ARTIST_A_WINS as unknown as null;
+
+    await harness.service.completeIfReady(battleId);
+
+    expect(harness.battle.status).toBe(BattleStatus.COMPLETED);
+    expect(harness.liveSession.status).toBe(LiveSessionStatus.ENDED);
+    expect(harness.liveKit.endRoom).toHaveBeenCalledWith(harness.liveSession.roomName);
+    expect(harness.gateway.emit).toHaveBeenCalledWith(
+      "battle.status.changed",
+      expect.objectContaining({
+        battleId,
+        status: BattleStatus.COMPLETED,
+      }),
+    );
+  });
+
+  it("does not complete battle when AI is PROCESSING and voting is CLOSED", async () => {
+    const harness = createHarness({ aiStatus: "PROCESSING" });
+    harness.voting.status = AudienceVotingStatus.CLOSED;
+    harness.voting.outcome = AudienceOutcome.ARTIST_A_WINS as unknown as null;
+
+    await harness.service.completeIfReady(battleId);
+
+    expect(harness.battle.status).toBe(BattleStatus.AUDIENCE_VOTING);
+    expect(harness.liveKit.endRoom).not.toHaveBeenCalled();
   });
 });
 

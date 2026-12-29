@@ -4,6 +4,7 @@ import { DataSource, EntityManager } from "typeorm";
 import { AuthenticatedArtist } from "../auth/types/authenticated-artist";
 import { BattleParticipantEntity } from "../battles/entities/battle-participant.entity";
 import { BattleEntity } from "../battles/entities/battle.entity";
+import { ArtworkSubmissionEntity } from "../submissions/entities/artwork-submission.entity";
 import {
   BattleParticipantRole,
   BattleParticipantStatus,
@@ -130,12 +131,25 @@ function createHarness(initialStatus = BattleStatus.ACCEPTED) {
     find: jest.fn(async () => sessions.filter((session) => session.status === LiveSessionStatus.LIVE)),
   };
 
+  const submissions: { battleId: string; artistId: string }[] = [];
+  const submissionsRepository = {
+    find: jest.fn(async (options?: { where?: { battleId?: string } }) =>
+      submissions.filter(
+        (item) =>
+          !options?.where?.battleId || item.battleId === options.where.battleId,
+      ),
+    ),
+  };
+
   const getRepository = jest.fn((entity: unknown) => {
     if (entity === BattleEntity) {
       return battlesRepository;
     }
     if (entity === BattleParticipantEntity) {
       return participantsRepository;
+    }
+    if (entity === ArtworkSubmissionEntity) {
+      return submissionsRepository;
     }
     return sessionsRepository;
   });
@@ -172,6 +186,7 @@ function createHarness(initialStatus = BattleStatus.ACCEPTED) {
     service,
     battle,
     sessions,
+    submissions,
     liveKit,
     gateway,
     participants,
@@ -325,7 +340,7 @@ describe("LiveSessionsService competition lifecycle", () => {
   });
 
   it("recovers expired competition and submission deadlines from persisted timestamps", async () => {
-    const { service, sessions, battle, gateway } = createHarness();
+    const { service, sessions, submissions, battle, gateway } = createHarness();
     await service.start(battleId, { id: creatorId });
     await service.markReady(battleId, { id: creatorId });
     await service.markReady(battleId, { id: opponentId });
@@ -340,6 +355,10 @@ describe("LiveSessionsService competition lifecycle", () => {
       expect.objectContaining({ battleId }),
     );
 
+    submissions.push(
+      { battleId, artistId: creatorId },
+      { battleId, artistId: opponentId },
+    );
     sessions[0].submissionDeadlineAt = new Date(Date.now() - 1000);
     const judgingState = await service.getCompetitionState(battleId);
     expect(judgingState.phase).toBe(CompetitionPhase.READY_FOR_JUDGING);
@@ -413,5 +432,70 @@ describe("LiveSessionsService spectator reactions", () => {
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(spectatorHarness.gateway.emit).not.toHaveBeenCalled();
+  });
+
+  it("cancels battle and ends room at submission deadline when 0 submissions exist", async () => {
+    const harness = createHarness(BattleStatus.SUBMISSION);
+    addLiveSession(harness.sessions);
+    const session = harness.sessions[0];
+    session.competitionPhase = CompetitionPhase.SUBMISSION;
+    session.submissionDeadlineAt = new Date(Date.now() - 10_000);
+
+    const state = await harness.service.getCompetitionState(battleId);
+
+    expect(state.status).toBe(BattleStatus.CANCELLED);
+    expect(state.phase).toBe(CompetitionPhase.COMPLETED);
+    expect(harness.battle.status).toBe(BattleStatus.CANCELLED);
+    expect(session.status).toBe(LiveSessionStatus.ENDED);
+    expect(session.endedAt).toBeInstanceOf(Date);
+    expect(harness.liveKit.endRoom).toHaveBeenCalledWith(session.roomName);
+    expect(harness.gateway.emit).toHaveBeenCalledWith(
+      "battle.status.changed",
+      expect.objectContaining({
+        battleId,
+        previousStatus: BattleStatus.SUBMISSION,
+        status: BattleStatus.CANCELLED,
+      }),
+    );
+    expect(harness.gateway.emit).toHaveBeenCalledWith(
+      "live_session.ended",
+      expect.objectContaining({ battleId, sessionId }),
+    );
+  });
+
+  it("cancels battle and ends room at submission deadline when only 1 submission exists", async () => {
+    const harness = createHarness(BattleStatus.SUBMISSION);
+    addLiveSession(harness.sessions);
+    const session = harness.sessions[0];
+    session.competitionPhase = CompetitionPhase.SUBMISSION;
+    session.submissionDeadlineAt = new Date(Date.now() - 10_000);
+    harness.submissions.push({ battleId, artistId: creatorId });
+
+    const state = await harness.service.getCompetitionState(battleId);
+
+    expect(state.status).toBe(BattleStatus.CANCELLED);
+    expect(state.phase).toBe(CompetitionPhase.COMPLETED);
+    expect(harness.battle.status).toBe(BattleStatus.CANCELLED);
+    expect(session.status).toBe(LiveSessionStatus.ENDED);
+    expect(harness.liveKit.endRoom).toHaveBeenCalledWith(session.roomName);
+  });
+
+  it("advances to READY_FOR_JUDGING at submission deadline when both joined artists submitted", async () => {
+    const harness = createHarness(BattleStatus.SUBMISSION);
+    addLiveSession(harness.sessions);
+    const session = harness.sessions[0];
+    session.competitionPhase = CompetitionPhase.SUBMISSION;
+    session.submissionDeadlineAt = new Date(Date.now() - 10_000);
+    harness.submissions.push(
+      { battleId, artistId: creatorId },
+      { battleId, artistId: opponentId },
+    );
+
+    const state = await harness.service.getCompetitionState(battleId);
+
+    expect(state.status).toBe(BattleStatus.READY_FOR_JUDGING);
+    expect(state.phase).toBe(CompetitionPhase.READY_FOR_JUDGING);
+    expect(harness.battle.status).toBe(BattleStatus.READY_FOR_JUDGING);
+    expect(harness.liveKit.endRoom).not.toHaveBeenCalled();
   });
 });

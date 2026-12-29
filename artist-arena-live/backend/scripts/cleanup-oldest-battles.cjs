@@ -6,7 +6,6 @@ const backendEnv = require("dotenv").config({
 });
 const { Client } = require("pg");
 
-const BATTLE_LIMIT = 5;
 const REQUIRED_DIRECT_CHILD_TABLES = [
   "ai_judging_results",
   "artwork_submissions",
@@ -36,14 +35,28 @@ const ACTIVE_STATUSES = new Set([
 ]);
 
 function parseArguments(args) {
-  const unknown = args.filter((arg) => arg !== "--apply" && arg !== "--help");
-  if (unknown.length) {
-    throw new Error(`Unknown option: ${unknown[0]}`);
+  let apply = false;
+  let help = false;
+  let count = null;
+
+  for (const arg of args) {
+    if (arg === "--apply") {
+      apply = true;
+    } else if (arg === "--help") {
+      help = true;
+    } else if (arg.startsWith("--count=")) {
+      const raw = arg.slice("--count=".length);
+      const parsed = Number(raw);
+      if (!Number.isInteger(parsed) || parsed < 1) {
+        throw new Error("--count must be a positive integer");
+      }
+      count = parsed;
+    } else {
+      throw new Error(`Unknown option: ${arg}`);
+    }
   }
-  return {
-    apply: args.includes("--apply"),
-    help: args.includes("--help"),
-  };
+
+  return { apply, help, count };
 }
 
 async function getRelatedForeignKeys(client) {
@@ -108,12 +121,12 @@ async function getRelatedCounts(client, battleIds, directChildTables) {
   return counts;
 }
 
-function printPreview(battles, relatedCounts, foreignKeys, apply) {
-  console.log(
-    `${apply ? "APPLY" : "DRY RUN"}: target is the ${BATTLE_LIMIT} oldest non-completed battles by created_at.`,
-  );
-  console.log("COMPLETED battles are excluded to preserve battle history.");
-  console.log("Other statuses remain eligible, including active battles.");
+function printPreview(battles, relatedCounts, foreignKeys, apply, count) {
+  const target = count
+    ? `the requested ${count} oldest battle(s) by created_at`
+    : "all battles by created_at";
+  console.log(`${apply ? "APPLY" : "DRY RUN"}: target is ${target}.`);
+  console.log("All statuses are included, including completed battles.");
   console.log(
     "PostgreSQL deletion cascades do not remove Supabase Storage objects or stop LiveKit rooms.",
   );
@@ -128,7 +141,9 @@ function printPreview(battles, relatedCounts, foreignKeys, apply) {
       `${battle.id} | ${battle.status} | ${battle.created_at.toISOString()} | ${battle.title}`,
     );
   }
-  console.log(`Active battles in selection: ${battles.filter((battle) => ACTIVE_STATUSES.has(battle.status)).length}`);
+  console.log(
+    `Active battles in selection: ${battles.filter((battle) => ACTIVE_STATUSES.has(battle.status)).length}`,
+  );
   console.log(`Related database rows: ${JSON.stringify(relatedCounts)}`);
   console.log(
     `Foreign-key cascade paths: ${foreignKeys
@@ -136,7 +151,9 @@ function printPreview(battles, relatedCounts, foreignKeys, apply) {
       .join(", ")}`,
   );
   if (!apply) {
-    console.log("No rows were deleted. Re-run with --apply only after reviewing this list.");
+    console.log(
+      "No rows were deleted. Re-run with --apply only after reviewing this list.",
+    );
   }
 }
 
@@ -144,11 +161,13 @@ async function main() {
   const options = parseArguments(process.argv.slice(2));
   if (options.help) {
     console.log(
-      "Usage: npm run db:cleanup-oldest-battles [-- --apply]\n" +
-        "Defaults to a read-only preview of the 5 oldest non-completed battles. --apply deletes them and PostgreSQL-cascaded rows.",
+      "Usage: npm run db:cleanup-oldest-battles -- [--count=N] [--apply]\n" +
+      "Defaults to a read-only preview of all battles. --apply deletes them and PostgreSQL-cascaded rows.\n" +
+      "Optional --count=N limits the selection to the N oldest battles; fewer remaining rows is allowed.",
     );
     return;
   }
+
   const databaseUrl = backendEnv.parsed?.DATABASE_URL;
   if (!databaseUrl) {
     throw new Error("DATABASE_URL is not configured in backend/.env");
@@ -197,14 +216,22 @@ async function main() {
     const availableDirectChildTables = DIRECT_CHILD_TABLES.filter((table) =>
       directChildren.has(`live_arena.${table}`),
     );
+
+    const params = [];
+    let limitClause = "";
+    if (options.count !== null) {
+      params.push(options.count);
+      limitClause = `LIMIT $${params.length}`;
+    }
+
     const selection = await client.query(
       `SELECT "id", "title", "status", "created_at"
        FROM "live_arena"."battles"
-       WHERE "status" <> 'COMPLETED'
        ORDER BY "created_at" ASC, "id" ASC
-       LIMIT $1${options.apply ? " FOR UPDATE" : ""}`,
-      [BATTLE_LIMIT],
+       ${limitClause}${options.apply ? " FOR UPDATE" : ""}`,
+      params,
     );
+
     const battles = selection.rows;
     const battleIds = battles.map((battle) => battle.id);
     const relatedCounts = battleIds.length
@@ -239,7 +266,7 @@ async function main() {
       }
     }
 
-    printPreview(battles, relatedCounts, foreignKeys, options.apply);
+    printPreview(battles, relatedCounts, foreignKeys, options.apply, options.count);
     await client.query(options.apply ? "COMMIT" : "ROLLBACK");
     if (options.apply && battleIds.length) {
       console.log(
