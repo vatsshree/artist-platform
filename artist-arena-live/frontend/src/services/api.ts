@@ -88,7 +88,7 @@ async function request<T>(
     });
   } catch {
     throw new ApiError(
-      `Could not reach ${baseUrl}. Check that the service is running and try again.`,
+      `Server Starting (cold start state).Wait for few seconds and try reloading the page.`,
       0,
     );
   }
