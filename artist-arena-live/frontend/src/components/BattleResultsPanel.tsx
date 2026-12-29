@@ -15,8 +15,6 @@ import type {
   BattleParticipant,
 } from "@/types/arena";
 
-const noPermanentPaths: { artist_id: string; storage_path: string }[] = [];
-
 interface BattleResultsPanelProps {
   battleId: string;
   token: string;
@@ -83,28 +81,32 @@ export function BattleResultsPanel({
 
   const evaluation = judging?.evaluationResult;
   const resultsReady = Boolean(voting?.results && evaluation);
-  const permanentPaths =
-    evaluation?.artwork_storage?.paths ?? noPermanentPaths;
+  const failedWithVotingResults = Boolean(
+    judging?.status === "FAILED" && voting?.results,
+  );
 
   useEffect(() => {
-    if (
-      judging?.status !== "SUCCEEDED" ||
-      !resultsReady ||
-      permanentPaths.length !== 2
-    ) {
+    const artistIds =
+      judging?.status === "SUCCEEDED" && resultsReady && evaluation?.artists?.length
+        ? evaluation.artists.map((artist) => artist.artist_id)
+        : failedWithVotingResults && participants.length >= 2
+          ? participants.slice(0, 2).map((participant) => participant.userId)
+          : [];
+
+    if (!artistIds.length) {
       setArtworkUrls({});
       return;
     }
 
     let active = true;
     Promise.all(
-      permanentPaths.map(async ({ artist_id }) => {
+      artistIds.map(async (artistId) => {
         const artwork = await getParticipantArtworkUrl(
           token,
           battleId,
-          artist_id,
+          artistId,
         );
-        return [artist_id, artwork.url] as const;
+        return [artistId, artwork.url] as const;
       }),
     )
       .then((entries) => {
@@ -117,7 +119,15 @@ export function BattleResultsPanel({
     return () => {
       active = false;
     };
-  }, [battleId, judging?.status, permanentPaths, resultsReady, token]);
+  }, [
+    battleId,
+    evaluation?.artists,
+    failedWithVotingResults,
+    judging?.status,
+    participants,
+    resultsReady,
+    token,
+  ]);
 
   async function retry() {
     setIsRetrying(true);
@@ -137,12 +147,7 @@ export function BattleResultsPanel({
     }
   }
 
-  const hasPendingArtwork =
-    judging?.status === "SUCCEEDED" &&
-    (permanentPaths.length !== 2 ||
-      evaluation?.artwork_storage?.status !== "READY");
-  const canRetry =
-    judging?.status === "FAILED" || hasPendingArtwork;
+  const canRetry = judging?.status === "FAILED";
 
   return (
     <section className="mt-8 rounded-sm border border-stone-200 bg-white p-5 shadow-sm">
@@ -173,11 +178,6 @@ export function BattleResultsPanel({
           <p className="mt-3 text-sm text-stone-700">
             Topic: <span className="font-semibold text-ink">{evaluation.topic}</span>
           </p>
-          {hasPendingArtwork && (
-            <p className="mt-3 text-sm text-amber-800" role="status">
-              Permanent artwork storage or temporary-image cleanup is pending.
-            </p>
-          )}
 
           {/* A. Submitted Artwork */}
           <div className="mt-5">
@@ -307,6 +307,82 @@ export function BattleResultsPanel({
         </>
       )}
 
+      {failedWithVotingResults && voting?.results && (
+        <>
+          <div className="mt-5">
+            <h3 className="text-sm font-bold uppercase tracking-wide text-ink">
+              Submitted Artwork
+            </h3>
+            <div className="mt-3 grid gap-4 md:grid-cols-2">
+              {participants.slice(0, 2).map((participant) => {
+                const name = participant.username ?? "Artist";
+                const artworkUrl = artworkUrls[participant.userId];
+                return (
+                  <article
+                    key={participant.userId}
+                    className="overflow-hidden rounded-sm border border-stone-200 bg-white"
+                  >
+                    {artworkUrl ? (
+                      <Image
+                        src={artworkUrl}
+                        alt={`Submitted artwork by @${name}`}
+                        width={900}
+                        height={700}
+                        unoptimized
+                        className="h-72 w-full bg-stone-50 object-contain sm:h-80"
+                      />
+                    ) : (
+                      <div className="flex h-72 items-center justify-center bg-stone-50 px-4 text-sm text-stone-500 sm:h-80">
+                        Permanent artwork is not available yet.
+                      </div>
+                    )}
+                    <div className="border-t border-stone-100 px-4 py-3">
+                      <p className="font-semibold text-ink">@{name}</p>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="mt-4 rounded-sm border border-stone-200 bg-stone-50 p-4">
+            <h3 className="text-base font-bold text-ink">Audience Votes</h3>
+            <p className="mt-2 text-sm font-semibold">
+              {voting.results.outcome === "ARTIST_A_WINS"
+                ? `Artist A (@${participants.find((item) => item.userId === voting.results?.artistAId)?.username ?? "Artist"}) has more audience votes`
+                : voting.results.outcome === "ARTIST_B_WINS"
+                  ? `Artist B (@${participants.find((item) => item.userId === voting.results?.artistBId)?.username ?? "Artist"}) has more audience votes`
+                  : voting.results.outcome === "TIE"
+                    ? "Audience vote is tied"
+                    : voting.results.outcome === "NOT_HELD"
+                      ? "Voting was not held because no spectators were connected"
+                      : "Insufficient votes to determine an audience winner"}
+            </p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-sm border border-stone-200 bg-white px-3.5 py-2.5 text-sm">
+                <p className="font-semibold text-ink">
+                  @{participants.find((item) => item.userId === voting.results?.artistAId)?.username ?? "Artist A"}
+                </p>
+                <p className="mt-1 text-sm font-semibold text-ember">
+                  {voting.results.artistAVotes} votes ({voting.results.artistAPercentage.toFixed(2)}%)
+                </p>
+              </div>
+              <div className="rounded-sm border border-stone-200 bg-white px-3.5 py-2.5 text-sm">
+                <p className="font-semibold text-ink">
+                  @{participants.find((item) => item.userId === voting.results?.artistBId)?.username ?? "Artist B"}
+                </p>
+                <p className="mt-1 text-sm font-semibold text-ember">
+                  {voting.results.artistBVotes} votes ({voting.results.artistBPercentage.toFixed(2)}%)
+                </p>
+              </div>
+            </div>
+            <p className="mt-3 text-xs text-stone-700">
+              Total valid votes: <span className="font-semibold text-ink">{voting.results.totalValidVotes}</span>
+            </p>
+          </div>
+        </>
+      )}
+
       {canRetry && (
         <button
           type="button"
@@ -314,11 +390,7 @@ export function BattleResultsPanel({
           disabled={isRetrying}
           className="mt-4 rounded-full border border-stone-300 px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-ember disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {isRetrying
-            ? "Retrying..."
-            : judging?.status === "FAILED"
-              ? "Retry AI judging"
-              : "Retry artwork storage"}
+          {isRetrying ? "Retrying..." : "Retry AI judging"}
         </button>
       )}
     </section>
