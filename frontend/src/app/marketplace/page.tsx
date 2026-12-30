@@ -118,7 +118,7 @@ function MarketplaceContent() {
 
   return (
     <div className="min-h-screen bg-slate-100 flex text-[#3A1C0E]">
-      
+
       {/* Left Sidebar */}
       <Sidebar onOpenCreatePost={() => setIsCreateModalOpen(true)} />
 
@@ -127,7 +127,7 @@ function MarketplaceContent() {
         <TopHeader searchQuery={searchQuery} onSearchChange={setSearchQuery} />
 
         <main className="flex-1 p-4 md:p-6 pb-20 md:pb-6 max-w-7xl mx-auto w-full space-y-6">
-          
+
           {/* Marketplace Title Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
@@ -141,16 +141,21 @@ function MarketplaceContent() {
             </div>
           </div>
 
+          <div
+            role="alert"
+            className="rounded-sm border border-red-300 bg-red-50 px-4 py-3 text-xs font-medium leading-relaxed text-red-800">
+            <strong className="font-bold">Demo Purpose Only:</strong> No live buying or selling is tested here due to real money transactions being involved. For now, major communication between buyer and seller happens via email. The platform is not responsible for any payment or delivery failure.
+          </div>
+
           {/* Consolidated Marketplace Navigation Tabs */}
           <div className="flex items-center justify-between border-b border-stone-200 pb-px">
             <div className="flex gap-2">
               <button
                 onClick={() => setActiveTab('catalog')}
-                className={`flex items-center gap-2 px-5 py-3 text-xs font-bold transition-all border-b-2 cursor-pointer ${
-                  activeTab === 'catalog'
-                    ? 'border-[#F26522] text-[#F26522] bg-white'
-                    : 'border-transparent text-stone-500 hover:text-[#3A1C0E]'
-                }`}
+                className={`flex items-center gap-2 px-5 py-3 text-xs font-bold transition-all border-b-2 cursor-pointer ${activeTab === 'catalog'
+                  ? 'border-[#F26522] text-[#F26522] bg-white'
+                  : 'border-transparent text-stone-500 hover:text-[#3A1C0E]'
+                  }`}
               >
                 <Layers size={16} />
                 <span>Store Catalog ({products.length})</span>
@@ -160,11 +165,10 @@ function MarketplaceContent() {
                 <>
                   <button
                     onClick={() => setActiveTab('sales')}
-                    className={`flex items-center gap-2 px-5 py-3 text-xs font-bold transition-all border-b-2 cursor-pointer ${
-                      activeTab === 'sales'
-                        ? 'border-[#F26522] text-[#F26522] bg-white'
-                        : 'border-transparent text-stone-500 hover:text-[#3A1C0E]'
-                    }`}
+                    className={`flex items-center gap-2 px-5 py-3 text-xs font-bold transition-all border-b-2 cursor-pointer ${activeTab === 'sales'
+                      ? 'border-[#F26522] text-[#F26522] bg-white'
+                      : 'border-transparent text-stone-500 hover:text-[#3A1C0E]'
+                      }`}
                   >
                     <Package size={16} />
                     <span>My Sales & Inquiries ({sales.length})</span>
@@ -172,11 +176,10 @@ function MarketplaceContent() {
 
                   <button
                     onClick={() => setActiveTab('purchases')}
-                    className={`flex items-center gap-2 px-5 py-3 text-xs font-bold transition-all border-b-2 cursor-pointer ${
-                      activeTab === 'purchases'
-                        ? 'border-[#F26522] text-[#F26522] bg-white'
-                        : 'border-transparent text-stone-500 hover:text-[#3A1C0E]'
-                    }`}
+                    className={`flex items-center gap-2 px-5 py-3 text-xs font-bold transition-all border-b-2 cursor-pointer ${activeTab === 'purchases'
+                      ? 'border-[#F26522] text-[#F26522] bg-white'
+                      : 'border-transparent text-stone-500 hover:text-[#3A1C0E]'
+                      }`}
                   >
                     <Truck size={16} />
                     <span>My Purchases & History ({purchases.length})</span>
@@ -189,21 +192,20 @@ function MarketplaceContent() {
           {/* TAB 1: Store Catalog (Tetrisly UI Cards!) */}
           {activeTab === 'catalog' && (
             <div className="space-y-6">
-              
+
               {/* Category Tabs & Location Filter Bar */}
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-3 border border-stone-200 rounded-sm shadow-2xs">
-                
+
                 {/* Category Pills */}
                 <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
                   {categories.map((cat) => (
                     <button
                       key={cat}
                       onClick={() => setSelectedCategory(cat)}
-                      className={`px-3.5 py-1.5 rounded-sm text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                        selectedCategory === cat
-                          ? 'bg-[#F26522] text-white shadow-2xs'
-                          : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
-                      }`}
+                      className={`px-3.5 py-1.5 rounded-sm text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${selectedCategory === cat
+                        ? 'bg-[#F26522] text-white shadow-2xs'
+                        : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                        }`}
                     >
                       {cat}
                     </button>
@@ -213,11 +215,10 @@ function MarketplaceContent() {
                 {/* Location Filter Toggle */}
                 <button
                   onClick={() => setIsLocalOnly(!isLocalOnly)}
-                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm text-xs font-bold transition-all border cursor-pointer ${
-                    isLocalOnly
-                      ? 'bg-orange-50 text-[#F26522] border-[#F26522]'
-                      : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
-                  }`}
+                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm text-xs font-bold transition-all border cursor-pointer ${isLocalOnly
+                    ? 'bg-orange-50 text-[#F26522] border-[#F26522]'
+                    : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
+                    }`}
                 >
                   <MapPin size={14} className="text-[#F26522]" />
                   <span>{isLocalOnly ? '📍 Showing Local Artists Near Me' : '🌐 Filter Local Artists Near Me'}</span>
@@ -267,7 +268,7 @@ function MarketplaceContent() {
 
                       <div className="space-y-2 flex-1 flex flex-col justify-between">
                         <div className="space-y-1">
-                          
+
                           <div className="flex items-center justify-between">
                             <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-stone-500 uppercase tracking-wider">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
@@ -428,14 +429,14 @@ function MarketplaceContent() {
                             {/* 3. FOR COD OR AFTER 50/50 DEPOSIT: MARK SHIPPED */}
                             {((order.status === 'ACCEPTED' && order.paymentMethod === 'COD') ||
                               order.status === 'PAYMENT_RECEIVED') && (
-                              <button
-                                onClick={() => setShippingModalInquiryId(order.id)}
-                                className="bg-[#F26522] hover:bg-[#D85416] text-white font-bold text-xs px-3 py-1.5 rounded-sm shadow-2xs flex items-center gap-1 cursor-pointer"
-                              >
-                                <Truck size={14} />
-                                <span>Mark Shipped & Input Tracking</span>
-                              </button>
-                            )}
+                                <button
+                                  onClick={() => setShippingModalInquiryId(order.id)}
+                                  className="bg-[#F26522] hover:bg-[#D85416] text-white font-bold text-xs px-3 py-1.5 rounded-sm shadow-2xs flex items-center gap-1 cursor-pointer"
+                                >
+                                  <Truck size={14} />
+                                  <span>Mark Shipped & Input Tracking</span>
+                                </button>
+                              )}
 
                             {/* 4. AFTER DELIVERED: SELLER CONFIRMS COD PAYMENT RECEIVED & COMPLETES ORDER */}
                             {order.status === 'DELIVERED' && (
@@ -528,11 +529,10 @@ function MarketplaceContent() {
 
                         {/* Status Progress & Buyer Actions */}
                         <div className="flex flex-col items-end gap-2 shrink-0">
-                          <span className={`text-xs font-extrabold uppercase px-2.5 py-1 rounded-sm border ${
-                            order.status === 'COMPLETED'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : 'bg-orange-50 text-[#F26522] border-orange-200'
-                          }`}>
+                          <span className={`text-xs font-extrabold uppercase px-2.5 py-1 rounded-sm border ${order.status === 'COMPLETED'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-orange-50 text-[#F26522] border-orange-200'
+                            }`}>
                             Status: {order.status}
                           </span>
 
