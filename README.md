@@ -1,255 +1,400 @@
-Artist Platform & Artist Arena Live
-A full-stack platform where artists publish artwork, follow each other, sell prints, and compete in real-time live drawing battles judged by both AI and a live audience.
+# Artist Platform & Artist Arena Live
 
-Live demo (Main): https://artist-platform-ashen-six.vercel.app/
-Arena: separate frontend origin (see below)
-Repo: artist-platform
+A full-stack platform where artists can publish artwork, connect with other creators, sell prints, and compete in real-time live drawing battles judged by AI and a live audience.
 
-What it does
-Artist Platform: register with email OTP verification, publish artwork, like/comment/follow, notifications, profiles, marketplace (products + buyer inquiries with manual order states), image storage on Supabase Storage.
+<p align="center">
+  <a href="https://artist-platform-ashen-six.vercel.app/">
+    <strong>🚀 Visit the Live Platform</strong>
+  </a>
+</p>
 
-Artist Arena Live: two artists create/accept a public battle, join a LiveKit live room, mark ready, draw under a server-owned timer, submit private PNGs, then get scored by AI (topic relevance + aesthetics) and an audience vote (if spectators are connected). Results are revealed only after both outcomes exist.
+## 🎥 Project Demo
 
-Shared identity: Arena reuses the main platform's public.users accounts via the same JWT secret; Arena does not create users.
+Watch the project walkthrough:
 
-Architecture
-text
+[▶️ Watch the project demo](./Video%20Project%2010.mp4)
+
+> **GitHub tip:** Keep `Video Project 10.mp4` in the same directory as this `README.md` for the relative link above to work. You can also upload the video to a GitHub release or a video host and replace the link with its URL.
+
+## 🔗 Project Links
+
+- **Main live demo:** https://artist-platform-ashen-six.vercel.app/
+- **Repository:** `artist-platform`
+- **Arena:** Separate frontend origin; configure it through the environment variables below.
+
+---
+
+## ✨ Features
+
+### Artist Platform
+- Email registration with OTP verification.
+- Publish artwork and browse the community feed.
+- Like and comment on posts.
+- Follow artists and view profiles.
+- Notifications and activity updates.
+- Marketplace for artwork/prints, buyer inquiries, and manual order-status management.
+- Artwork image storage using Supabase Storage.
+
+### Artist Arena Live
+- Artists can create, accept, cancel, or withdraw from public battles.
+- Artists and spectators join real-time LiveKit rooms.
+- Artists mark themselves ready before the competition begins.
+- A server-controlled timer manages the drawing and submission phases.
+- Artists privately submit PNG artwork.
+- AI judging evaluates topic relevance and aesthetics.
+- Connected spectators can vote on submissions.
+- Results are revealed only after AI judging and audience voting reach terminal states.
+
+### Shared Identity
+Arena reuses the main platform's `public.users` accounts and the same JWT secret. The Arena service does not create separate user accounts.
+
+---
+
+## 🏗️ Architecture
+
+```text
 Main Next.js app (3000) ──► Main NestJS API (5000) ──► PostgreSQL (public)
                                       │
                                       ├── Supabase Storage (public artwork assets)
-                                      └── Gmail OAuth (OTP mail)
+                                      └── Gmail OAuth (OTP email)
 
 Arena Next.js app (3002) ─► Arena NestJS API (3003) ─► PostgreSQL (live_arena)
-                                      │                └─ joins public.users
-                                      ├── LiveKit (media rooms/tokens/webhooks)
-                                      ├── Socket.IO namespace /live-arena (events)
+                                      │                └── joins public.users
+                                      ├── LiveKit (media rooms, tokens, webhooks)
+                                      ├── Socket.IO namespace: /live-arena
                                       └── AI Judge: local FastAPI or hosted Gemini
-Main API routes are prefixed with /api.
+```
 
-Arena API routes have no global prefix.
+- Main API routes use the `/api` prefix.
+- Arena API routes do not use a global prefix.
+- Arena frontend uses two API base URLs: one for Arena and one for main-platform login/session operations.
+- Media streams directly between the browser and LiveKit. NestJS handles tokens, rooms, state, and webhooks.
 
-Arena frontend uses two base URLs: Arena API and main API (for login/me).
+---
 
-Media goes browser ↔ LiveKit directly; Nest handles tokens, rooms, state, webhooks.
+## 🧰 Tech Stack
 
-Tech stack
-Frontend: Next.js (App Router), React, TypeScript, Tailwind CSS, Lucide icons, LiveKit React components, Socket.IO client
+| Area | Technologies |
+|---|---|
+| Main frontend | Next.js App Router, React, TypeScript, Tailwind CSS, Lucide |
+| Arena frontend | Next.js, React, TypeScript, LiveKit React components, Socket.IO client |
+| Backend | NestJS, TypeORM, PostgreSQL, JWT, Passport, bcrypt, class-validator, Multer |
+| Real-time communication | LiveKit, Socket.IO |
+| Storage | Supabase Storage, Supabase Postgres |
+| Email verification | Gmail OAuth |
+| AI judging | Python FastAPI, OpenCLIP, LAION aesthetic predictor, or Google Gemini |
+| Image processing | `sharp` (currently unused after simplification) |
 
-Backend: NestJS, TypeORM, PostgreSQL, JWT/Passport, bcrypt, class-validator, Multer, Socket.IO
+---
 
-Media/Realtime: LiveKit (rooms, tokens, webhooks), Socket.IO
+## 📁 Repository Structure
 
-Storage/Auth extras: Supabase Storage, Supabase Postgres, Gmail OAuth (refresh token → access token) for verification mails
+```text
+artist-platform/
+├── frontend/                         # Main Next.js application
+│   └── src/
+│       ├── app/                      # Feed, login, register, profile, marketplace, etc.
+│       ├── components/               # Post cards, modals, sidebar, header, etc.
+│       ├── context/AuthContext.tsx   # Token and user session
+│       └── lib/
+│           ├── api.ts                # Main API helpers
+│           └── arena-url.ts          # Arena URL helper
+│
+├── backend/                          # Main NestJS API
+│   └── src/
+│       ├── auth/                     # Registration, login, OTP, JWT and guards
+│       ├── users/                    # Profiles, follows and uploads
+│       ├── posts/                    # Posts, likes, comments and uploads
+│       ├── notifications/            # Notifications
+│       ├── products/                 # Products, inquiries and order states
+│       ├── image-storage/            # Local/Supabase image storage
+│       └── mail/                     # Gmail sender and templates
+│
+└── artist-arena-live/
+    ├── frontend/                     # Arena Next.js application
+    │   └── src/
+    │       ├── app/
+    │       │   ├── battles/          # Lobby, creation form and battle details
+    │       │   ├── watch/            # Spectator live view and voting
+    │       │   └── history/          # Completed battles
+    │       ├── components/           # Battle, live room, submission and result UI
+    │       └── services/api.ts       # Arena API and main login/me helpers
+    │
+    ├── backend/                      # Arena NestJS API
+    │   └── src/
+    │       ├── battles/              # Battle lifecycle and active-battle locks
+    │       ├── livekit/              # Rooms, tokens, timers, webhooks and sockets
+    │       ├── submissions/          # PNG upload and AI judging workflow
+    │       ├── voting/               # Audience voting lifecycle
+    │       ├── auth/                 # Shared-identity JWT strategy and guard
+    │       └── database/             # TypeORM data source and optional Redis health
+    │
+    └── ai-judge-service/             # Optional local Python FastAPI judge
+```
 
-AI judging: local Python FastAPI (OpenCLIP + LAION aesthetic predictor) or hosted Google Gemini (JSON schema scoring)
+---
 
-Image processing: sharp (currently unused after simplification; see notes)
+## ⚙️ Local Setup
 
-Repository layout
-text
-frontend/                      Main Next.js app
-  src/app/                     Routes (feed, login, register, verify-email, profile, marketplace, history…)
-  src/components/              PostCardGrid, modals, Sidebar, TopHeader, etc.
-  src/context/AuthContext.tsx  Token/user session
-  src/lib/api.ts               Main API helpers
-  src/lib/arena-url.ts         Arena link helper
+### Prerequisites
 
-backend/                       Main NestJS API
-  src/auth/                    Register/login/OTP/verify/resend, JWT strategy, guards
-  src/users/                   Profiles, follow, uploads
-  src/posts/                   Posts, likes, comments, uploads
-  src/notifications/           Inbox
-  src/products/                Products, inquiries, order states
-  src/image-storage/           Local/Supabase image storage + legacy migration
-  src/mail/                    Gmail sender + templates
+- Node.js 20+
+- npm
+- PostgreSQL (Supabase or local)
+- LiveKit server credentials (required for Arena)
+- Python 3.10+ (optional, for the local AI judge)
+- Redis (optional; can be unset locally)
 
-artist-arena-live/
-  frontend/                    Arena Next.js app
-    src/app/battles/           Lobby, create form, battle detail
-    src/app/watch/             Spectator live view + voting
-    src/app/history/           Completed battles
-    src/components/            BattleCard, CompetitionStatusPanel, LiveRoomPanel,
-                               ArtworkSubmissionPanel, Voting, BattleResultsPanel
-    src/services/api.ts        Arena API helpers (plus main login/me helpers)
+### 1. Start the Main Backend
 
-  backend/                     Arena NestJS API
-    src/battles/               Create/accept/cancel/withdraw, active-battle locks
-    src/livekit/               Rooms, tokens, live sessions, timers, webhooks,
-                               socket gateway, competition state
-    src/submissions/           PNG upload, private storage, AI claim/judge/persist
-    src/voting/                Pending/open/close voting, completion hook
-    src/auth/                  Arena JWT strategy + guard (shared identity)
-    src/database/              TypeORM data source, redis health (optional)
-
-  ai-judge-service/            Optional Python FastAPI local judge (OpenCLIP + LAION)
-Local setup
-Prerequisites
-Node.js 20+, npm
-
-PostgreSQL (Supabase or local)
-
-LiveKit server credentials (for Arena)
-
-Optional: Python 3.10+ for local AI judge
-
-Optional: Redis (Arena health check; can be unset locally)
-
-1) Main backend
-bash
+```bash
 cd backend
-cp .env.example .env   # fill values
+cp .env.example .env
 npm install
-npm run start:dev      # http://localhost:5000, prefix /api
-Required env (main): DATABASE_URL, JWT_SECRET, OTP_SECRET (≥32 bytes), Gmail OAuth vars (GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, MAIL_FROM), Supabase storage vars (SUPABASE_URL, SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY), MAIN_UPLOAD_STORAGE=local|supabase, MAIN_BACKEND_PUBLIC_URL.
+npm run start:dev
+```
 
-2) Main frontend
-bash
+Main API runs at `http://localhost:5000` and uses the `/api` prefix.
+
+Required main-backend environment variables:
+
+```env
+DATABASE_URL=
+JWT_SECRET=
+OTP_SECRET=
+GMAIL_CLIENT_ID=
+GMAIL_CLIENT_SECRET=
+GMAIL_REFRESH_TOKEN=
+MAIL_FROM=
+SUPABASE_URL=
+SUPABASE_SECRET_KEY=
+# Alternatively, SUPABASE_SERVICE_ROLE_KEY may be used.
+MAIN_UPLOAD_STORAGE=local
+MAIN_BACKEND_PUBLIC_URL=
+```
+
+`OTP_SECRET` must be at least 32 bytes. Set `MAIN_UPLOAD_STORAGE` to `local` or `supabase` as appropriate.
+
+### 2. Start the Main Frontend
+
+```bash
 cd frontend
 cp .env.example .env.local
 npm install
-npm run dev            # http://localhost:3000
-Env: NEXT_PUBLIC_API_URL=http://localhost:5000/api, NEXT_PUBLIC_ARTIST_ARENA_LIVE_URL=http://localhost:3002.
+npm run dev
+```
 
-3) Arena backend
-bash
+Main frontend runs at `http://localhost:3000`.
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:5000/api
+NEXT_PUBLIC_ARTIST_ARENA_LIVE_URL=http://localhost:3002
+```
+
+### 3. Start the Arena Backend
+
+```bash
 cd artist-arena-live/backend
 cp .env.example .env
 npm install
-npm run start:dev      # http://localhost:3003, no /api prefix
-Required env: same DATABASE_URL and JWT_SECRET as main, FRONTEND_URL (allowed Arena UI origins), SUPABASE_URL + SUPABASE_SECRET_KEY (private submissions bucket), LiveKit (LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET), AI provider (AI_JUDGE_PROVIDER=local|hosted; local: AI_JUDGE_URL, AI_JUDGE_API_KEY; hosted: GEMINI_API_KEY, GEMINI_MODEL), optional AUDIENCE_VOTING_DURATION_SECONDS (dev override 1–60), optional Redis.
+npm run start:dev
+```
 
-4) Arena frontend
-bash
+Arena API runs at `http://localhost:3003` and has no `/api` prefix.
+
+Required Arena environment variables:
+
+```env
+DATABASE_URL=
+JWT_SECRET=
+FRONTEND_URL=
+SUPABASE_URL=
+SUPABASE_SECRET_KEY=
+
+LIVEKIT_URL=
+LIVEKIT_API_KEY=
+LIVEKIT_API_SECRET=
+
+AI_JUDGE_PROVIDER=hosted
+# For local provider:
+AI_JUDGE_URL=
+AI_JUDGE_API_KEY=
+
+# For hosted Gemini provider:
+GEMINI_API_KEY=
+GEMINI_MODEL=
+```
+
+Use the same `DATABASE_URL` and `JWT_SECRET` as the main backend. `FRONTEND_URL` should contain the allowed Arena UI origins. Configure either the local or hosted AI provider. `AUDIENCE_VOTING_DURATION_SECONDS` is an optional development override (1–60 seconds), and Redis is optional.
+
+### 4. Start the Arena Frontend
+
+```bash
 cd artist-arena-live/frontend
 cp .env.example .env.local
 npm install
-npm run dev            # http://localhost:3002
-Env: NEXT_PUBLIC_API_URL=http://localhost:3003, NEXT_PUBLIC_ARTIST_ARENA_API_URL=http://localhost:5000/api.
+npm run dev
+```
 
-5) Optional local AI judge
-bash
+Arena frontend runs at `http://localhost:3002`.
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:3003
+NEXT_PUBLIC_ARTIST_ARENA_API_URL=http://localhost:5000/api
+```
+
+### 5. (Optional) Start the Local AI Judge
+
+```bash
 cd artist-arena-live/ai-judge-service
 pip install -r requirements.txt
 python -m uvicorn app.main:app --port 8000
-Configure AI_JUDGE_URL=http://localhost:8000, AI_JUDGE_API_KEY, and Supabase origin/key so the service can download signed private URLs.
+```
 
-Core flows
-Auth + OTP (main)
-POST /api/auth/register creates unverified user (emailVerified=false), issues 6-digit OTP (HMAC-SHA256 digest stored, 5 min expiry, 5 attempts, 60s cooldown).
+Configure the Arena backend with:
 
-Mail sent via Gmail API (OAuth refresh token → access token, raw MIME).
+```env
+AI_JUDGE_URL=http://localhost:8000
+AI_JUDGE_API_KEY=
+SUPABASE_URL=
+SUPABASE_SECRET_KEY=
+```
 
-POST /api/auth/verify-email verifies inside a transaction with a pessimistic lock; wrong attempts are persisted before throwing (throw after commit); correct code sets verified and returns JWT.
+The local judge needs Supabase access so it can download signed private artwork URLs.
 
-GET /api/auth/me restores session; unverified users are rejected at login.
+---
 
-Publish + image storage
-Upload (POST /api/posts/upload) → MainImageStorageService (local uploads/ in dev, Supabase public bucket in prod).
+## 🔄 Core Application Flows
 
-Create post (POST /api/posts) with caption (DTO requires non-empty) + imageUrl.
+### Authentication and OTP Verification
 
-Delete checks ownership, removes comments/likes/post, deletes image only if no product still uses that URL.
+1. `POST /api/auth/register` creates an unverified user.
+2. A six-digit OTP is generated. Its HMAC-SHA256 digest is stored with a five-minute expiry, a five-attempt limit, and a 60-second cooldown.
+3. Gmail API sends the verification email using OAuth refresh-token access.
+4. `POST /api/auth/verify-email` verifies the code inside a transaction with a pessimistic lock.
+5. Successful verification marks the account as verified and returns a JWT.
+6. `GET /api/auth/me` restores the session. Unverified users are rejected at login.
 
-Arena battle lifecycle
-Create (OPEN) → accept (ACCEPTED) with row lock + sorted artist advisory locks + one-opponent partial unique index.
+### Publishing Artwork and Image Storage
 
-Start room: tx1 creates session STARTING, then LiveKit.createRoom, then tx2 sets LIVE; compensation ends room/marks failed on error.
+1. Upload an image through `POST /api/posts/upload`.
+2. `MainImageStorageService` stores it locally during development or in a public Supabase bucket in production.
+3. Create a post through `POST /api/posts` with a non-empty caption and `imageUrl`.
+4. Deletion checks ownership, removes related comments/likes/post data, and deletes the image only when no product still uses that URL.
 
-Artist/spectator LiveKit tokens (artist 60m publish camera/mic/screen; spectator 30m subscribe-only, identity spectator-<userId>-<uuid>).
+### Arena Battle Lifecycle
 
-Ready: each artist sets readiness timestamp; when both ready, competition starts with absolute competitionEndsAt.
+1. A battle is created with status `OPEN`.
+2. An opponent accepts it, moving it to `ACCEPTED`. Row locks, sorted artist advisory locks, and a partial unique index protect active-battle constraints.
+3. Starting a room creates a `STARTING` session, creates the LiveKit room, and then marks the session `LIVE`. Failures trigger compensation.
+4. Artists receive publish-capable LiveKit tokens; spectators receive subscribe-only tokens.
+5. Each artist marks ready. When both are ready, the competition starts with an absolute `competitionEndsAt` deadline.
+6. A server timer advances through `COMPETITION`, `SUBMISSION`, and `READY_FOR_JUDGING` using stored deadlines.
+7. If fewer than two distinct submissions exist when submission expires, the battle is cancelled and the session/room are ended.
+8. After the second submission, audience voting is created and AI judging and voting proceed independently.
+9. Results are revealed only when both AI judging and voting have reached terminal states.
 
-Timer: 1s loop advances COMPETITION → SUBMISSION → READY_FOR_JUDGING using stored deadlines (late ticks advance from stored end time). No-show: at submission expiry, fewer than 2 distinct submissions → battle CANCELLED, session ENDED, room ended, active slots released.
+### AI Judging and Audience Voting
 
-Second submission creates a PENDING audience voting row and moves battle to READY_FOR_JUDGING; controller triggers AI judging and voting independently.
+- AI judging evaluates topic relevance and aesthetics on a 0–100 scale and persists the result as JSONB.
+- The AI claim workflow tracks attempts and processing state. Stale processing can be reclaimed after five minutes; failed jobs can be retried.
+- Hosted judging uses Gemini. Local judging can use OpenCLIP and a LAION aesthetic predictor.
+- If connected spectators are present, audience voting opens for 60 seconds by default (a development override is available).
+- A spectator must be connected to vote, and each spectator can cast one real vote.
+- At least three valid votes are required to determine an audience winner or tie. Otherwise voting may be marked `NOT_HELD` or `INSUFFICIENT_VOTES`.
+- AI scores and audience votes are displayed separately; there is no merged winner score.
 
-AI claim: attemptCount + PROCESSING, 5-min stale reuse, SUCCEEDED reused, FAILED retryable; hosted Gemini scores topic relevance + aesthetic (0–100) with weights; persisted as JSONB. No permanent conversion pipeline — the uploaded PNG is the single stored file.
+---
 
-Voting: if connected spectators > 0 → OPEN for 60s (dev override allowed) and battle AUDIENCE_VOTING; votes require connected spectator, one real vote per spectator, minimum 3 valid votes for a winner/tie; otherwise NOT_HELD/INSUFFICIENT_VOTES.
+## 📡 API Overview
 
-Completion: completeIfReady requires voting terminal (CLOSED|NOT_HELD with outcome) and AI terminal (SUCCEEDED, or FAILED per simplified flow). Battle COMPLETED, session ENDED, room ended. Results stay hidden until then.
+The APIs are organized around the platform's main features. The main backend uses the `/api` prefix; the Arena backend does not use a global prefix.
 
-Results UI polls AI + voting status, fetches short-lived signed artwork URLs, shows artworks, AI scores (or failure reason), and audience votes separately (no merged winner).
+### Main API
 
-API reference (selected)
-Main (/api)
-POST /auth/register, POST /auth/verify-email, POST /auth/resend-verification, POST /auth/login, GET /auth/me
+| Feature | Key operations |
+|---|---|
+| Authentication | Register, login, verify/resend email OTP, restore session |
+| Artwork and posts | Fetch feed, upload images, create posts, like posts, add/read comments |
+| Users and profiles | View/update profiles, upload profile images, follow users, view followers/following |
+| Notifications | List notifications, mark one or all as read, clear notifications |
+| Marketplace | Create/list products, view seller products, send buyer inquiries, update inquiry status |
 
-GET /posts, POST /posts/upload, POST /posts, POST /posts/:id/like, POST /posts/:id/comment, GET /posts/:id/comments
+### Arena API
 
-GET /users/profile?username=, GET /users/:id/followers|following, POST /users/upload, PATCH /users/profile, POST /users/:id/follow, GET /users/:id/is-following
+| Feature | Key operations |
+|---|---|
+| Battles | Create, list, accept, cancel, withdraw, start and mark ready |
+| Live sessions | Request artist/spectator tokens, view session and competition state, send reactions |
+| Submissions and judging | Submit artwork, view submissions, check judging status, retry judging, retrieve authorized artwork |
+| Audience voting | Check voting status and submit a vote |
+| Live infrastructure | Receive LiveKit webhooks, list live battles, check API health |
 
-GET /notifications, PATCH /notifications/:id/read, PATCH /notifications/read-all, DELETE /notifications/clear-all
+For exact request/response schemas and parameters, refer to the controllers and DTOs in the respective backend directories.
 
-POST /products, GET /products, GET /products/seller/:sellerId, DELETE /products/:id, POST /products/:id/inquire, GET /products/inquiries/my-orders, PATCH /products/inquiries/:id/status
+---
 
-Arena (no prefix)
-POST /battles, GET /battles, GET /battles/my, GET /battles/:id, GET /battles/topics, POST /battles/:id/accept|cancel|withdraw|start|ready
+## 🔐 Security and Design Notes
 
-POST /battles/:id/live-token, POST /battles/:id/spectator-token, GET /battles/:id/competition-state, GET /battles/:id/live-session, POST /battles/:id/reactions
+- Main and Arena share JWT authentication through `JWT_SECRET`.
+- Arena validates the UUID subject, verified claim, and existence of the user in `public.users`.
+- OTP values are stored as HMAC digests and compared with `timingSafeEqual`.
+- OTP verification uses pessimistic locking; failed attempts are persisted before the request throws.
+- Arena battle operations use pessimistic row locks, sorted PostgreSQL advisory locks, and partial unique indexes.
+- Arena submissions are stored in the private Supabase bucket `live-arena-submissions`.
+- Private artwork is accessed through short-lived signed URLs (300 seconds) and authorization checks.
+- Battle-scoped `BattleRoleGuard` checks roles such as `ARTIST`, `SPECTATOR`, and `PARTICIPANT_OR_COMPLETED`.
+- Service transactions re-check battle state, deadlines, and duplicate operations.
 
-POST /battles/:id/submissions, GET /battles/:id/submissions, GET /battles/:id/judging, POST /battles/:id/judging/retry, GET /battles/:id/submissions/:artistId/artwork
+---
 
-GET /battles/:id/audience-voting, POST /battles/:id/audience-votes
+## ⚠️ Known Limitations and Next Steps
 
-POST /livekit/webhook, GET /live-battles, GET /health
+- The marketplace is a demo workflow: order states are manual and there is no payment gateway.
+- There is no refresh-token flow or server-side session revocation; logout is currently local-only.
+- AI judging runs in-process rather than through a durable background-job queue.
+- Socket.IO events are broadcast at the namespace level; clients filter events by `battleId`.
+- No-show battles are cancelled when the submission period expires; an automatic forfeit winner is not recorded.
+- Automated cleanup of old Supabase files and LiveKit rooms is not included.
 
-Security & design notes
-JWT shared between main/Arena via JWT_SECRET; Arena verifies UUID subject + verified claim + existence in public.users.
+---
 
-Main OTP: HMAC digest with OTP_SECRET, timingSafeEqual, pessimistic lock, attempts persisted even when request fails (throw after transaction commit).
+## 🧪 Testing
 
-Arena concurrency: battle row pessimistic_write, sorted pg_advisory_xact_lock per artist, partial unique indexes (one joined opponent, one active room per battle, one real vote per spectator), claim/attempt identity checks for AI.
+Run the following from the relevant application directory.
 
-Private Arena submissions live in private Supabase bucket live-arena-submissions; access only through signed URLs (300s) with authorization checks.
+### NestJS backends
 
-RBAC: battle-scoped BattleRoleGuard (ARTIST, SPECTATOR, PARTICIPANT_OR_COMPLETED) applied on Arena routes; service transactions still re-check state/deadline/duplicates.
-
-Socket.IO namespace /live-arena broadcasts events; clients filter by battleId. No JWT handshake/per-battle room auth (known improvement).
-
-Known limitations / next steps
-No refresh-token/session revocation; logout is local-only.
-
-Arena AI judging runs in-process (no durable queue); stale PROCESSING needs 5-min reclaim/manual retry.
-
-Socket events are not authenticated per battle (namespace broadcast + client filter).
-
-Marketplace is demo-only: manual status transitions, no payment gateway; cancelling an inquiry does not restock (and split 50/50 refund state is not modeled).
-
-Voting duration default is 60s; README/tests mention 600s (discrepancy).
-
-Results panel can keep polling after results are complete.
-
-No-show/forfeit handling cancels battles at submission expiry; no automatic winner is recorded.
-
-No automatic cleanup of old Supabase storage objects / LiveKit rooms on DB cleanup script (only warns).
-
-Scripts (Arena backend)
-bash
-# Legacy localhost upload migration (main backend):
-npm run <migration-script> -- --dry-run
-npm run <migration-script> -- --apply
-
-# Clean up battles (Arena backend, DB cascade only; ends no rooms/deletes no storage):
-npm run db:cleanup-oldest-battles --            # dry-run preview of all
-npm run db:cleanup-oldest-battles -- --apply    # delete all
-npm run db:cleanup-oldest-battles -- --count=5 --apply
-Testing
-bash
-# Backend (each Nest app)
+```bash
 npm test -- --runInBand
+```
 
-# Python AI judge (if used)
+### Python AI judge (if enabled)
+
+```bash
 python -m unittest discover -s tests -v
+```
 
-# Frontend
+### Frontends
+
+```bash
 npx tsc --noEmit
 npm run build
-Demo tip
-Use two separate browser profiles (same profile shares localStorage for the same origin) for creator/opponent; a third account can watch and vote. Without two joined artists, Arena requires an existing completed battle to show results.
+```
 
-Author
-Shreeyanshu Vats
-GitHub: vatsshree
-Live: https://artist-platform-ashen-six.vercel.app/
+---
 
+## 💡 Demo Tip
+
+Use two separate browser profiles for the creator and opponent. A single browser profile shares local storage for the same origin. A third account can join as a spectator and vote.
+
+Without two joined artists, the Arena needs an existing completed battle to display results.
+
+---
+
+## 👨‍💻 Author
+
+**Shreeyanshu Vats**
+
+- **GitHub:** [@vatsshree](https://github.com/vatsshree)
+- **Live platform:** https://artist-platform-ashen-six.vercel.app/
