@@ -61,7 +61,7 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-slate-100 flex text-[#3A1C0E]">
-      
+
       {/* Left Sidebar (Desktop) + Bottom Nav (Mobile) */}
       <Sidebar onOpenCreatePost={handleOpenCreatePost} />
 
@@ -70,7 +70,7 @@ export default function HomePage() {
         <TopHeader searchQuery={searchQuery} onSearchChange={setSearchQuery} />
 
         <main className="flex-1 p-4 md:p-6 pb-20 md:pb-6 max-w-7xl mx-auto w-full space-y-6">
-          
+
           <section className="relative min-h-[132px] overflow-hidden rounded-md bg-[#171717] px-5 py-4 text-white shadow-2xs sm:px-6">
             <div className="relative z-10 max-w-full sm:max-w-[52%]">
               <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F26522]">
