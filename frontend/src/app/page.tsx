@@ -33,7 +33,7 @@ export default function HomePage() {
       const data = await checkAllPostApi();
       setPosts(data);
     } catch (err: any) {
-      setError(err.message || 'Failed to fetch posts');
+      setError(err.message || 'The server is waking up. Initial loading may take a little longer. Your application will be ready shortly.');
     } finally {
       setIsLoading(false);
     }
