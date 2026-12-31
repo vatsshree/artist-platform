@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { checkAllPostApi } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import Sidebar from '@/components/Sidebar';
@@ -26,26 +26,40 @@ export default function HomePage() {
   const [postToList, setPostToList] = useState<any | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isAuthPromptOpen, setIsAuthPromptOpen] = useState(false);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const attempts = useRef(0);
 
-  const fetchPosts = async () => {
-    setIsLoading(true);
+  const fetchPosts = async (isRetry = false) => {
+    if (!isRetry) {
+      setIsLoading(true);
+      setError(null);
+      attempts.current = 0;
+    }
+
     try {
       const data = await checkAllPostApi();
       setPosts(data);
-    } catch (err: any) {
-      const msg = err?.message;
-      const isColdStart =
-        !msg ||
-        msg === 'Failed to fetch' ||
-        /bad gateway|502|503|504/i.test(msg);
+      setError(null);
 
-      setError(
-        isColdStart
-          ? 'Server is starting up (cold start). Please wait 10–15 seconds and reload the page. Sorry for the inconvenience.'
-          : msg
-      );
-    } finally {
-      setIsLoading(false);
+    }
+    catch (err: any) {
+      const msg = err?.message;
+      const lower = String(msg).toLowerCase();
+      const isColdStart = !msg || lower === 'failed to fetch' || /bad gateway|502|503|504/.test(lower);
+
+      if (isColdStart && attempts.current < 5) {
+        attempts.current += 1;
+        setError('Server is starting up (cold start). Retrying automatically — please wait 10–15 seconds or press Reload. Sorry for the inconvenience.');
+        if (retryTimer.current) clearTimeout(retryTimer.current);
+        retryTimer.current = setTimeout(() => void fetchPosts(true), 10000);
+      }
+      else {
+        setError(isColdStart ? 'Server is still starting up. Please wait 10–15 seconds and reload the page. Sorry for the inconvenience.' : msg);
+      }
+    }
+
+    finally {
+      if (!isRetry) setIsLoading(false);
     }
   };
 
