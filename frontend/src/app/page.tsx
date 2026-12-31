@@ -33,7 +33,17 @@ export default function HomePage() {
       const data = await checkAllPostApi();
       setPosts(data);
     } catch (err: any) {
-      setError(err.message || 'The server is waking up. Initial loading may take a little longer. Your application will be ready shortly.');
+      const msg = err?.message;
+      const isColdStart =
+        !msg ||
+        msg === 'Failed to fetch' ||
+        /bad gateway|502|503|504/i.test(msg);
+
+      setError(
+        isColdStart
+          ? 'Server is starting up (cold start). Please wait 10–15 seconds and reload the page. Sorry for the inconvenience.'
+          : msg
+      );
     } finally {
       setIsLoading(false);
     }
@@ -128,7 +138,13 @@ export default function HomePage() {
             </div>
           ) : error ? (
             <div className="bg-white border border-stone-200 rounded-sm p-8 text-center text-red-600 font-semibold text-xs shadow-2xs max-w-md mx-auto">
-              {error}
+              <p>{error}</p>
+              <button
+                onClick={() => fetchPosts()}
+                className="mt-4 bg-[#F26522] hover:bg-[#D85416] text-white font-bold px-4 py-2 rounded-sm text-xs cursor-pointer">
+                Reload
+              </button>
+
             </div>
           ) : filteredPosts.length === 0 ? (
             <div className="bg-white border border-stone-200 rounded-sm p-12 text-center space-y-2 max-w-md mx-auto shadow-2xs">
